@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tabi Nihongo: Japanese for your trip</title>
+  <meta name="description" content="Learn kana, survival phrases and common signs before your trip to Japan. Works offline.">
+  <meta name="theme-color" content="#bc002d">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Tabi Nihongo">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1><span class="logo">旅</span> Tabi Nihongo</h1>
+    <div id="countdown" class="countdown"></div>
+  </header>
+
+  <main id="view" tabindex="-1"></main>
+
+  <nav class="tabbar" aria-label="Sections">
+    <a href="#kana" data-tab="kana"><span class="ico">あ</span>Kana</a>
+    <a href="#phrases" data-tab="phrases"><span class="ico">💬</span>Phrases</a>
+    <a href="#signs" data-tab="signs"><span class="ico">🚏</span>Signs</a>
+    <a href="#quiz" data-tab="quiz"><span class="ico">🎯</span>Quiz</a>
+  </nav>
+
+  <div id="overlay" class="overlay" hidden></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
