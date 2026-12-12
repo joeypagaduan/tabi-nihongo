@@ -613,3 +613,25 @@ body.no-kana .card .kana { display: none; }
 /* Hint that tab rows scroll sideways */
 .seg-scroll { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); }
 .seg-scroll .segtab:last-child { margin-right: 18px; }
+
+/* ---------- Flight countdown ---------- */
+.countdown {
+  display: flex; gap: 8px; width: 100%; margin-top: 14px; padding: 0; border: 0; background: none; color: #fff; text-align: center;
+}
+.countdown .cd-u {
+  flex: 1; display: flex; flex-direction: column; align-items: center; padding: 10px 4px 8px;
+  background: rgba(255, 255, 255, .14); border-radius: 14px; min-width: 0;
+}
+.countdown.hms .cd-u:first-child { flex: 1.6; }
+.countdown .cd-u b { font-size: 1.55rem; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.countdown .cd-u small { font-size: .68rem; opacity: .8; text-transform: uppercase; letter-spacing: .08em; margin-top: 2px; }
+.flight h2 { display: flex; align-items: center; gap: 8px; justify-content: center; }
+.flight .field { display: flex; flex-direction: column; gap: 6px; margin: 12px 0; font-weight: 600; font-size: .9rem; }
+.flight .field small { color: var(--muted); font-weight: 400; }
+.flight input, .flight select {
+  font: inherit; font-weight: 400; font-size: 1rem; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line);
+  background: var(--card); color: var(--ink); width: 100%; min-height: 48px;
+}
+.flight input:focus, .flight select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.fprev { min-height: 1.3em; font-size: .85rem; }
+.secondary.small { padding: 8px 16px; min-height: 0; width: auto; flex: none; }

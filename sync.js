@@ -40,7 +40,7 @@ async function init() {
 
   // ----- local <-> remote -----
   // A profile's synced state. `at` holds when each field last changed.
-  const FIELDS = { favs: [], stats: {}, tripDate: null, sessions: {}, progress: {}, activity: {}, settings: {}, photo: null };
+  const FIELDS = { favs: [], stats: {}, tripDate: null, sessions: {}, progress: {}, activity: {}, settings: {}, photo: null, flight: null };
   const readLocal = () => {
     const d = { at: {}, updatedAt: TN.pstore.get("updatedAt", 0), resetAt: TN.pstore.get("resetAt", 0) };
     for (const k in FIELDS) { d[k] = TN.pstore.get(k, FIELDS[k]); d.at[k] = TN.pstore.get("at:" + k, 0); }
@@ -82,7 +82,7 @@ async function init() {
       resetAt,
     };
     for (const k of GROW) out.at[k] = Math.max(at(a, k), at(b, k));
-    for (const k of ["favs", "tripDate", "settings", "photo"]) {
+    for (const k of ["favs", "tripDate", "settings", "photo", "flight"]) {
       const src = at(b, k) > at(a, k) ? b : a;
       out[k] = src[k] ?? FIELDS[k];
       out.at[k] = at(src, k);

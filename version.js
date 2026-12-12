@@ -2,9 +2,23 @@
 // For every release: bump APP_VERSION and add an entry at the TOP of CHANGELOG
 // (minor version for new features, patch version for fixes).
 // The service worker reads this file too, so a new version also refreshes the offline cache.
-self.APP_VERSION = "1.5.0";
+self.APP_VERSION = "1.6.0";
 
 self.CHANGELOG = [
+  {
+    version: "1.6.0", date: "2026-12-12", title: "Flight countdown",
+    added: [
+      "Set your flight's departure date, time and time zone (tap the trip button on Home, or Settings → Profile)",
+      "Live countdown timer on Home that ticks every second",
+      "Countdown settings in Settings → Display: turn the timer on or off, and show it as days + hours/minutes/seconds or as total hours/minutes/seconds",
+      "Pick from common time zones or any time zone in the world. The editor also shows when the flight leaves in this device's time",
+    ],
+    changed: [
+      "“Trip date” is now “Flight departure”. A trip date you already set is kept",
+      "The days-left label now counts calendar days in the departure's time zone",
+    ],
+    removed: [],
+  },
   {
     version: "1.5.0", date: "2026-12-12", title: "Profile photos & slang",
     added: [

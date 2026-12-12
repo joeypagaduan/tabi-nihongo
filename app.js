@@ -35,7 +35,7 @@ const profile = () => profiles.find((p) => p.id === activeId);
 const saveProfiles = () => store.set("profiles", profiles);
 
 // Keys that sync to the cloud when a profile is signed in.
-const SYNCED = ["favs", "stats", "tripDate", "sessions", "progress", "activity", "settings", "photo"];
+const SYNCED = ["favs", "stats", "tripDate", "sessions", "progress", "activity", "settings", "photo", "flight"];
 const pstore = {
   get: (key, fallback, pid = activeId) => store.get(`p:${pid}:${key}`, fallback),
   set(key, val, pid = activeId) {
@@ -68,6 +68,7 @@ const guideOpen = {};
 // ---------- Settings (per profile, synced) ----------
 const APP_URL = "https://joeypagaduan.github.io/tabi-nihongo/";
 const DEFAULT_SETTINGS = {
+  countdownLive: true, countdownStyle: "dhms",
   theme: "system", accent: "red", textSize: "md", romaji: true, kanaHints: true,
   dailyGoal: 20, speechRate: "normal", autoplay: true, splash: true,
 };
@@ -276,20 +277,151 @@ function greeting() {
   const h = new Date().getHours();
   return h < 4 ? "こんばんは" : h < 11 ? "おはよう" : h < 17 ? "こんにちは" : "こんばんは";
 }
-function tripLabel() {
-  const date = pstore.get("tripDate", null);
-  if (!date) return "Set your trip date";
-  const days = Math.ceil((new Date(date + "T00:00:00") - new Date()) / 86400000);
-  return days > 1 ? `${days} days to Japan` : days === 1 ? "Japan tomorrow!" : days === 0 ? "Japan today!" : "楽しんで! Enjoy Japan";
+// ---------- Flight departure & countdown ----------
+// Stored per profile (synced) as { date: "YYYY-MM-DD", time: "HH:MM", tz: IANA zone }.
+// The plain tripDate key is kept in step for older app versions.
+const DEVICE_TZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch { return "UTC"; } })();
+const COMMON_TZ = [
+  ["Pacific/Honolulu", "Hawaii"], ["America/Anchorage", "Alaska"], ["America/Los_Angeles", "Pacific (Los Angeles, Seattle)"],
+  ["America/Phoenix", "Arizona"], ["America/Denver", "Mountain (Denver)"], ["America/Chicago", "Central (Chicago, Dallas)"],
+  ["America/New_York", "Eastern (New York, Atlanta)"], ["America/Toronto", "Toronto"], ["America/Vancouver", "Vancouver"],
+  ["Europe/London", "London"], ["Europe/Paris", "Paris, Berlin"], ["Asia/Seoul", "Seoul"], ["Asia/Shanghai", "Shanghai, Taipei"],
+  ["Asia/Singapore", "Singapore"], ["Australia/Sydney", "Sydney"], ["Asia/Tokyo", "Japan (Tokyo)"],
+];
+function validTz(tz) { try { new Intl.DateTimeFormat("en", { timeZone: tz }); return true; } catch { return false; } }
+
+function getFlight() {
+  const f = pstore.get("flight", null);
+  if (f && /^\d{4}-\d{2}-\d{2}$/.test(f.date || "")) {
+    return { date: f.date, time: /^\d{2}:\d{2}$/.test(f.time || "") ? f.time : "", tz: validTz(f.tz) ? f.tz : DEVICE_TZ };
+  }
+  const d = pstore.get("tripDate", null); // trip date from before flight times existed
+  return d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? { date: d, time: "", tz: DEVICE_TZ } : null;
 }
-function setTripDate() {
-  const date = pstore.get("tripDate", null);
-  const v = prompt("Trip start date (YYYY-MM-DD):", date || "2027-05-13");
-  if (v === null) return;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(v.trim())) pstore.set("tripDate", v.trim());
-  else if (v.trim() === "") pstore.set("tripDate", null);
-  else { toast("Use the format 2027-05-13"); return; }
-  route();
+
+// Offset (ms) of a time zone from UTC at a given instant.
+function tzOffset(ts, tz) {
+  const parts = {};
+  for (const { type, value } of new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23",
+    year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(new Date(ts))) parts[type] = value;
+  return Date.UTC(+parts.year, parts.month - 1, +parts.day, +parts.hour % 24, +parts.minute, +parts.second) - Math.floor(ts / 1000) * 1000;
+}
+// A wall-clock date and time in a time zone, as a timestamp.
+function zonedTime(date, time, tz) {
+  const [y, mo, d] = date.split("-").map(Number), [h, mi] = (time || "00:00").split(":").map(Number);
+  const wall = Date.UTC(y, mo - 1, d, h, mi);
+  let ts = wall - tzOffset(wall, tz);
+  ts = wall - tzOffset(ts, tz); // second pass handles daylight-saving edges
+  return ts;
+}
+function departureTs(f = getFlight()) { return f ? zonedTime(f.date, f.time, f.tz) : null; }
+
+function tzName(tz, ts = Date.now()) {
+  try {
+    return new Intl.DateTimeFormat("en-US", { timeZone: tz, timeZoneName: "short" }).formatToParts(new Date(ts)).find((p) => p.type === "timeZoneName")?.value || tz;
+  } catch { return tz; }
+}
+function flightSummary(f = getFlight()) {
+  if (!f) return "Not set";
+  const ts = departureTs(f);
+  const date = new Intl.DateTimeFormat("en-US", { timeZone: f.tz, month: "short", day: "numeric", year: "numeric" }).format(new Date(ts));
+  if (!f.time) return date;
+  const time = new Intl.DateTimeFormat("en-US", { timeZone: f.tz, hour: "numeric", minute: "2-digit" }).format(new Date(ts));
+  return `${date} · ${time} ${tzName(f.tz, ts)}`;
+}
+
+function daysLabel(f) {
+  // Calendar days between today and departure day, on the departure's own calendar.
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: f.tz }).format(new Date());
+  const days = Math.round((Date.parse(f.date) - Date.parse(today)) / 86400000);
+  if (departureTs(f) <= Date.now() && (f.time || days < 0)) return "楽しんで! Enjoy Japan";
+  return days > 1 ? `${days.toLocaleString()} days to Japan` : days === 1 ? "Japan tomorrow!" : "Japan today!";
+}
+function tripLabel() {
+  const f = getFlight();
+  return f ? daysLabel(f) : "Set your flight";
+}
+
+const pad2 = (n) => String(n).padStart(2, "0");
+// Live countdown markup for the Home hero. Returns null when the days-only label should be used.
+function countdownHtml() {
+  const f = getFlight();
+  if (!f || !settings.countdownLive) return null;
+  let ms = departureTs(f) - Date.now();
+  if (ms <= 0) return null;
+  const s = Math.floor(ms / 1000);
+  const units = settings.countdownStyle === "hms"
+    ? [[Math.floor(s / 3600).toLocaleString(), "hours"], [pad2(Math.floor(s / 60) % 60), "min"], [pad2(s % 60), "sec"]]
+    : [[Math.floor(s / 86400).toLocaleString(), "days"], [pad2(Math.floor(s / 3600) % 24), "hrs"], [pad2(Math.floor(s / 60) % 60), "min"], [pad2(s % 60), "sec"]];
+  return units.map(([v, l]) => `<span class="cd-u"><b>${v}</b><small>${l}</small></span>`).join("");
+}
+let countdownTimer = null;
+function startCountdown() {
+  clearInterval(countdownTimer);
+  const tick = () => {
+    const el = document.getElementById("countdown");
+    if (!el) { clearInterval(countdownTimer); return; }
+    const html = countdownHtml();
+    if (html === null) { clearInterval(countdownTimer); route(); return; } // departed or turned off
+    if (el.dataset.last !== html) { el.innerHTML = html; el.dataset.last = html; }
+  };
+  tick();
+  // Tick just after each whole second so the display never skips a number.
+  setTimeout(() => { tick(); countdownTimer = setInterval(tick, 1000); }, 1000 - (Date.now() % 1000) + 15);
+}
+
+function setTripDate() { openFlightEditor(); }
+function openFlightEditor() {
+  const f = getFlight() || { date: "", time: "", tz: DEVICE_TZ };
+  const listed = new Set(COMMON_TZ.map(([z]) => z));
+  let all = [];
+  try { all = Intl.supportedValuesOf("timeZone"); } catch {}
+  const opt = (z, label) => `<option value="${esc(z)}" ${z === f.tz ? "selected" : ""}>${esc(label)}</option>`;
+  const sh = $("#sheet");
+  sh.innerHTML = `<form class="sheet flight" role="dialog" aria-modal="true" aria-label="Flight departure">
+    <div class="grab"></div>
+    <h2>${icon("plane")} Your flight</h2>
+    <p class="muted">When does your flight to Japan leave? Use the departure airport's local time.</p>
+    <label class="field"><span>Departure date</span><input type="date" name="date" value="${esc(f.date)}" required></label>
+    <label class="field"><span>Departure time <small>(optional)</small></span><input type="time" name="time" value="${esc(f.time)}"></label>
+    <label class="field"><span>Time zone</span>
+      <select name="tz">
+        <optgroup label="This device">${opt(DEVICE_TZ, `${DEVICE_TZ.replace(/_/g, " ")} (${tzName(DEVICE_TZ)})`)}</optgroup>
+        <optgroup label="Common">${COMMON_TZ.filter(([z]) => z !== DEVICE_TZ).map(([z, l]) => opt(z, `${l} (${tzName(z)})`)).join("")}</optgroup>
+        ${all.length ? `<optgroup label="All time zones">${all.filter((z) => z !== DEVICE_TZ && !listed.has(z)).map((z) => opt(z, z.replace(/_/g, " "))).join("")}</optgroup>` : ""}
+      </select>
+    </label>
+    <p class="muted fprev" id="flightPrev"></p>
+    <div class="rbtns">
+      <button class="primary" type="submit">Save</button>
+      ${getFlight() ? `<button class="secondary" type="button" data-flight="clear">Clear flight</button>` : ""}
+      <button class="secondary" type="button" data-flight="cancel">Cancel</button>
+    </div>
+  </form>`;
+  sh.hidden = false;
+  requestAnimationFrame(() => sh.classList.add("open"));
+  const form = sh.querySelector("form");
+  const preview = () => {
+    const d = form.date.value, t = form.time.value, tz = form.tz.value;
+    if (!d) { $("#flightPrev").textContent = ""; return; }
+    const ts = zonedTime(d, t, tz);
+    const local = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }).format(new Date(ts));
+    $("#flightPrev").textContent = tz === DEVICE_TZ ? (t ? `Departs ${local}` : "") : `That's ${local} on this device.`;
+  };
+  form.oninput = preview; preview();
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const d = form.date.value;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) { toast("Pick a departure date"); return; }
+    pstore.set("flight", { date: d, time: form.time.value || "", tz: form.tz.value });
+    pstore.set("tripDate", d);
+    closeProfiles(); route(); toast("Flight saved");
+  };
+  sh.onclick = (e) => {
+    const act = e.target.closest("[data-flight]")?.dataset.flight;
+    if (act === "clear") { pstore.set("flight", null); pstore.set("tripDate", null); closeProfiles(); route(); toast("Flight cleared"); }
+    else if (act === "cancel" || e.target === sh) closeProfiles();
+  };
 }
 
 function phraseOfTheDay() {
@@ -318,16 +450,21 @@ function renderHome() {
   const next = window.Practice?.nextLevel();
   const open = window.Practice?.openSessions() || [];
   const nextOpen = next && window.Practice.openFor(next.id);
+  const cd = countdownHtml();
+  const cdLabel = settings.countdownStyle === "hms" ? "Until takeoff" : "Countdown to Japan";
 
   view.innerHTML = `
     <section class="hero">
       <div class="hero-top">
         <div>
           <div class="hello"><span class="jp">${greeting()}</span>, ${esc(p.name)}</div>
-          <button class="trip" data-home="trip">${icon("plane")} ${esc(tripLabel())}</button>
+          ${cd !== null
+            ? `<button class="trip" data-home="trip">${icon("plane")} ${esc(cdLabel)}</button>`
+            : `<button class="trip" data-home="trip">${icon("plane")} ${esc(tripLabel())}</button>`}
         </div>
         ${ring(today / settings.dailyGoal, `${today}<small>/${settings.dailyGoal}</small>`, 64)}
       </div>
+      ${cd !== null ? `<button class="countdown ${settings.countdownStyle}" id="countdown" data-home="trip" aria-label="Time until your flight. Tap to edit.">${cd}</button>` : ""}
       <div class="hero-stats">
         <div>${icon("flame")}<b>${st}</b> day streak</div>
         <div>${icon("check")}<b>${known}</b> known</div>
@@ -366,7 +503,7 @@ function renderHome() {
     const hits = REFERENCE.filter((it) => matches(it, q)).slice(0, 40);
     body.innerHTML = `<div class="list">${hits.length ? hits.map((it) => itemCard(it, { showCat: true })).join("")
       : `<div class="empty-msg">Nothing found for “${esc(q)}”.</div>`}</div>`;
-  };
+  };  if (cd !== null) startCountdown();
 }
 
 // ---------- Learn ----------
@@ -712,6 +849,13 @@ function settingsDisplay(body) {
       ${srow("Show kana readings", "Hiragana above kanji words, e.g. 駅 → えき", swOpt("kanaHints", "Show kana readings"))}
       ${srow("Daily goal", "Answers per day", segOpt("dailyGoal", [[10, "10"], [20, "20"], [30, "30"], [50, "50"]]), true)}
     </div>
+    <h3 class="sec">Trip countdown</h3>
+    <div class="spanel">
+      ${srow("Live countdown timer", getFlight()?.time ? "Count down to your flight on the Home screen, every second" : "Shows on Home once your flight is set. Add a departure time for an exact countdown.", swOpt("countdownLive", "Live countdown timer"))}
+      ${settings.countdownLive ? srow("Show as", "", segOpt("countdownStyle", [["dhms", "Days + h:m:s"], ["hms", "Total h:m:s"]]), true) : ""}
+      <div class="srow"><div class="slabel"><b>Flight departure</b><small>${esc(flightSummary())}</small></div><button class="secondary small" data-edit-flight>${getFlight() ? "Edit" : "Set"}</button></div>
+      <p class="muted pad">Turn the timer off to just show the days left.</p>
+    </div>
     <h3 class="sec">Audio</h3>
     <div class="spanel">
       ${srow("Speech speed", "", `<div class="rowctl">${segOpt("speechRate", [["slow", "Slow"], ["normal", "Normal"], ["fast", "Fast"]])}
@@ -735,13 +879,14 @@ function settingsDisplay(body) {
       return;
     }
     if (e.target.closest("[data-test-voice]")) speak("ありがとうございます");
+    if (e.target.closest("[data-edit-flight]")) openFlightEditor();
     if (e.target.closest("[data-reset-display]") && confirm("Reset all display settings to their defaults?")) {
       Object.assign(settings, DEFAULT_SETTINGS); saveSettings(); settingsDisplay(body); toast("Display settings reset");
     }
   };
   body.onchange = (e) => {
     const key = e.target.dataset?.key;
-    if (key) { settings[key] = e.target.checked; saveSettings(); }
+    if (key) { settings[key] = e.target.checked; saveSettings(); if (key === "countdownLive") settingsDisplay(body); }
   };
 }
 
@@ -757,7 +902,7 @@ function settingsProfile(body) {
     <div class="settings">
       <button data-act="photo"><span>Profile photo</span><b>${photoOf(p.id) ? "Change" : "Add"} ${icon("chevron")}</b></button>
       ${photoOf(p.id) ? `<button data-act="photo-remove"><span>Remove photo</span>${icon("chevron")}</button>` : ""}
-      <button data-act="trip"><span>Trip date</span><b>${esc(pstore.get("tripDate", null) || "Not set")} ${icon("chevron")}</b></button>
+      <button data-act="trip"><span>Flight departure</span><b>${esc(flightSummary())} ${icon("chevron")}</b></button>
       <button data-act="rename"><span>Name</span><b>${esc(p.name)} ${icon("chevron")}</b></button>
       <button data-act="people"><span>Switch or add a person</span><b>${plural(profiles.length, "person").replace("persons", "people")} ${icon("chevron")}</b></button>
     </div>
