@@ -8,9 +8,11 @@ A small, offline-friendly web app for learning enough Japanese for a trip: readi
 - **Signs:** around 70 kanji and words you'll see at stations, in shops, on warnings and on menus. You can hide the meanings to test yourself.
 - **MagicCon:** a guide to MagicCon: Tokyo (May 14–16, 2027, Makuhari Messe) with directions and hours, plus phrases for playing and trading with Japanese players and Japanese Magic card terms.
 - **Quiz:** adaptive multiple choice (hiragana, katakana, signs, Magic terms, phrases, listening). Things you miss come back more often.
+- **Profiles:** tap the round avatar (top right) to switch people. Each person has their own quiz progress, saved phrases and trip date.
+- **Optional sync:** a profile can sign in with Google to keep its progress in sync across devices (Firebase Auth and Firestore). Without sign-in, everything stays on the device.
 - **Works offline:** a service worker caches everything. Use "Add to Home Screen" on your phone.
 
-Audio uses the browser's built-in Japanese text-to-speech. Progress is stored in `localStorage` on your device.
+Audio uses the browser's built-in Japanese text-to-speech. Progress is stored in `localStorage` on your device, per profile.
 
 ## Run locally
 No build step. Serve the folder:
@@ -21,3 +23,9 @@ Then open http://localhost:8000.
 
 ## Deploying changes
 Push to `main`; GitHub Pages redeploys automatically. Bump `VERSION` in `sw.js` so installed copies pick up the update.
+
+## Cloud sync (Firebase)
+- `firebase-config.js` holds the public web config. Set it to `null` to turn sync off.
+- `sync.js` loads the Firebase SDK only when a config is present. Each profile uses its own Firebase app instance, so different people can be signed in on one device. Data goes to `users/{uid}` in Firestore.
+- `firestore.rules` limits each user to their own document. Deploy with `firebase deploy --only firestore:rules`.
+- In the Firebase console (Authentication), the **Google** sign-in provider must be enabled, and the site's domain must be in **Authorized domains**.

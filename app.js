@@ -9,12 +9,56 @@ const store = {
   set(key, val) { try { localStorage.setItem("tn:" + key, JSON.stringify(val)); } catch {} },
 };
 
-const ui = store.get("ui", { script: "hira", romaji: true, phraseCat: "Basics", signCat: "Doors & facilities", maskSigns: false });
-ui.mtgCat = ui.mtgCat || "MagicCon Tokyo";
+// ---------- Profiles ----------
+// Global keys: tn:profiles, tn:active. Each profile's data lives under tn:p:<id>:<key>.
+const newId = () => Math.random().toString(36).slice(2, 10);
+
+function loadProfiles() {
+  const list = store.get("profiles", null);
+  if (list && list.length) return list;
+  const id = newId();
+  // Move data saved by the single-user version into the first profile.
+  for (const k of ["ui", "favs", "stats", "tripDate"]) {
+    const v = localStorage.getItem("tn:" + k);
+    if (v != null) { localStorage.setItem(`tn:p:${id}:${k}`, v); localStorage.removeItem("tn:" + k); }
+  }
+  store.set("profiles", [{ id, name: "Me" }]);
+  store.set("active", id);
+  return store.get("profiles", []);
+}
+const profiles = loadProfiles();
+let activeId = store.get("active", profiles[0].id);
+if (!profiles.some((p) => p.id === activeId)) activeId = profiles[0].id;
+const profile = () => profiles.find((p) => p.id === activeId);
+const saveProfiles = () => store.set("profiles", profiles);
+
+// Keys that sync to the cloud when a profile is signed in.
+const SYNCED = ["favs", "stats", "tripDate"];
+const pstore = {
+  get: (key, fallback, pid = activeId) => store.get(`p:${pid}:${key}`, fallback),
+  set(key, val, pid = activeId) {
+    store.set(`p:${pid}:${key}`, val);
+    if (SYNCED.includes(key)) {
+      const now = Date.now();
+      store.set(`p:${pid}:updatedAt`, now);
+      store.set(`p:${pid}:at:${key}`, now); // per-field time, so sync can pick the newest of each
+      window.dispatchEvent(new CustomEvent("tn:changed", { detail: { pid } }));
+    }
+  },
+};
+
+function switchProfile(id) {
+  store.set("active", id);
+  location.reload();
+}
+
+const ui = Object.assign(
+  { script: "hira", romaji: true, phraseCat: "Basics", signCat: "Doors & facilities", mtgCat: "MagicCon Tokyo", maskSigns: false },
+  pstore.get("ui", {}));
 const guideOpen = {};
-const favs = new Set(store.get("favs", []));
-const stats = store.get("stats", {}); // id -> {c: correct, w: wrong}
-const saveUi = () => store.set("ui", ui);
+const favs = new Set(pstore.get("favs", []));
+const stats = pstore.get("stats", {}); // id -> {c: correct, w: wrong}
+const saveUi = () => pstore.set("ui", ui);
 
 // ---------- Helpers ----------
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -148,7 +192,7 @@ function bindCards(items) {
       if (act === "say") speak(item.ja);
       else if (act === "fav") {
         favs.has(item.id) ? favs.delete(item.id) : favs.add(item.id);
-        store.set("favs", [...favs]);
+        pstore.set("favs", [...favs]);
         const b = e.target.closest("button");
         b.classList.toggle("fav-on", favs.has(item.id));
         b.textContent = favs.has(item.id) ? "★" : "☆";
@@ -274,7 +318,7 @@ function renderQuizHome() {
     <button class="reset" id="reset">Reset all progress</button>`;
   view.querySelectorAll("[data-mode]").forEach((b) => b.onclick = () => startQuiz(b.dataset.mode));
   $("#reset").onclick = () => {
-    if (confirm("Reset all quiz progress?")) { for (const k in stats) delete stats[k]; store.set("stats", stats); renderQuizHome(); }
+    if (confirm("Reset all quiz progress?")) { for (const k in stats) delete stats[k]; pstore.set("resetAt", Date.now()); pstore.set("stats", stats); renderQuizHome(); }
   };
 }
 
@@ -315,7 +359,7 @@ function nextQuestion() {
     const ok = options[i] === correct;
     const s = stats[item.id] || (stats[item.id] = { c: 0, w: 0 });
     ok ? s.c++ : s.w++;
-    store.set("stats", stats);
+    pstore.set("stats", stats);
     quiz.total++; if (ok) quiz.right++;
     view.querySelectorAll(".opt").forEach((b, j) => {
       if (options[j] === correct) b.classList.add("right");
@@ -334,7 +378,7 @@ function nextQuestion() {
 // ---------- Trip countdown ----------
 function renderCountdown() {
   const el = $("#countdown");
-  const date = store.get("tripDate", null);
+  const date = pstore.get("tripDate", null);
   if (!date) { el.innerHTML = `<button class="countdown">✈︎ Set trip date</button>`; }
   else {
     const days = Math.ceil((new Date(date + "T00:00:00") - new Date()) / 86400000);
@@ -344,11 +388,121 @@ function renderCountdown() {
   el.firstChild.onclick = () => {
     const v = prompt("Trip start date (YYYY-MM-DD):", date || "2027-05-13");
     if (v === null) return;
-    if (/^\d{4}-\d{2}-\d{2}$/.test(v.trim())) store.set("tripDate", v.trim());
-    else if (v.trim() === "") store.set("tripDate", null);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v.trim())) pstore.set("tripDate", v.trim());
+    else if (v.trim() === "") pstore.set("tripDate", null);
     renderCountdown();
   };
 }
+
+// ---------- Profile switcher ----------
+function avatarColor(id) {
+  let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 360;
+  return `hsl(${h} 55% 42%)`;
+}
+const initial = (name) => (name.trim()[0] || "?").toUpperCase();
+
+function knownCount(pid) {
+  const st = pstore.get("stats", {}, pid);
+  return Object.values(st).filter((s) => s.c - s.w * 1.5 >= 2).length;
+}
+
+function renderProfileButton() {
+  const p = profile();
+  const b = $("#profileBtn");
+  b.textContent = initial(p.name);
+  b.style.background = avatarColor(p.id);
+  b.title = `${p.name}: switch person`;
+  b.setAttribute("aria-label", `Current person: ${p.name}. Switch person`);
+  b.classList.toggle("synced", !!p.uid);
+}
+
+function syncSection() {
+  if (!window.FIREBASE_CONFIG) return "";
+  const sync = window.TN.sync;
+  const p = profile();
+  if (!sync) return `<div class="syncbox muted">☁️ Sync is loading, or unavailable while offline.</div>`;
+  if (sync.user) return `<div class="syncbox">☁️ <b>${esc(p.name)}</b> is synced as ${esc(sync.user.email || "Google account")}.
+    <button class="linkbtn" data-act="signout">Sign out</button></div>`;
+  return `<div class="syncbox">
+    <button class="google" data-act="signin">Sign in with Google to sync</button>
+    <p class="muted">Keeps ${esc(p.name)}'s progress the same on your phone, laptop and other devices. Optional; everything works without it.</p></div>`;
+}
+
+function openProfiles() {
+  const sh = $("#sheet");
+  const p = profile();
+  sh.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="Choose who's studying">
+    <h2>Who's studying?</h2>
+    <p class="sub">Each person has their own quiz progress, saved phrases and trip date.</p>
+    <div class="plist">${profiles.map((x) => `
+      <button class="prow ${x.id === activeId ? "on" : ""}" data-pid="${x.id}">
+        <span class="avatar" style="background:${avatarColor(x.id)}">${esc(initial(x.name))}</span>
+        <span class="pname">${esc(x.name)}<small>${knownCount(x.id)} ${knownCount(x.id) === 1 ? "item" : "items"} known${x.uid ? " · ☁️ synced" : ""}</small></span>
+        ${x.id === activeId ? `<span class="check">✓</span>` : ""}
+      </button>`).join("")}
+    </div>
+    <button class="addp" data-act="add">＋ Add a person</button>
+    <div class="pactions">
+      <button class="linkbtn" data-act="rename">Rename ${esc(p.name)}</button>
+      ${profiles.length > 1 ? `<button class="linkbtn danger" data-act="delete">Remove ${esc(p.name)}</button>` : ""}
+    </div>
+    ${syncSection()}
+    <button class="next" data-act="close">Done</button>
+  </div>`;
+  sh.hidden = false;
+  sh.onclick = async (e) => {
+    if (e.target === sh) { closeProfiles(); return; }
+    const row = e.target.closest("[data-pid]");
+    if (row) { if (row.dataset.pid !== activeId) switchProfile(row.dataset.pid); else closeProfiles(); return; }
+    const act = e.target.closest("[data-act]")?.dataset.act;
+    if (act === "close") closeProfiles();
+    else if (act === "add") {
+      const name = prompt("Name of the person to add:");
+      if (!name || !name.trim()) return;
+      const id = newId();
+      profiles.push({ id, name: name.trim().slice(0, 30) });
+      saveProfiles();
+      switchProfile(id);
+    } else if (act === "rename") {
+      const name = prompt("New name:", p.name);
+      if (!name || !name.trim()) return;
+      p.name = name.trim().slice(0, 30); saveProfiles(); renderProfileButton(); openProfiles();
+    } else if (act === "delete") {
+      if (!confirm(`Remove ${p.name} and all their progress from this device?` + (p.uid ? " (Their synced copy in the cloud is kept.)" : ""))) return;
+      if (p.uid && window.TN.sync) await window.TN.sync.signOut().catch(() => {});
+      Object.keys(localStorage).filter((k) => k.startsWith(`tn:p:${p.id}:`)).forEach((k) => localStorage.removeItem(k));
+      profiles.splice(profiles.indexOf(p), 1); saveProfiles();
+      switchProfile(profiles[0].id);
+    } else if (act === "signin") {
+      try { await window.TN.sync.signIn(); }
+      catch (err) { alert("Sign-in didn't work: " + (err.code || err.message) + (isIosStandalone() ? "\n\nOn iPhone, try signing in from Safari instead of the home-screen app." : "")); }
+    } else if (act === "signout") {
+      if (confirm(`Stop syncing ${p.name}? Progress stays on this device.`)) await window.TN.sync.signOut();
+    }
+  };
+}
+const isIosStandalone = () => window.navigator.standalone === true;
+function closeProfiles() { $("#sheet").hidden = true; }
+
+// Used by sync.js
+window.TN = {
+  pstore, store, profiles, profile, saveProfiles, SYNCED,
+  get activeId() { return activeId; },
+  sync: null,
+  // Re-read synced data from storage (after a cloud pull) and redraw.
+  refresh() {
+    for (const k in stats) delete stats[k];
+    Object.assign(stats, pstore.get("stats", {}));
+    favs.clear(); pstore.get("favs", []).forEach((f) => favs.add(f));
+    renderCountdown(); renderProfileButton();
+    if (!quiz && !document.activeElement?.matches?.("#search")) route();
+  },
+  // Called by sync.js when sign-in state changes.
+  syncChanged() {
+    renderProfileButton();
+    if (!$("#sheet").hidden) openProfiles();
+  },
+};
 
 // ---------- Router ----------
 const ROUTES = { kana: renderKana, phrases: renderPhrases, signs: renderSigns, mtg: renderMtg, quiz: () => (quiz ? null : renderQuizHome()) };
@@ -370,6 +524,8 @@ view.addEventListener("click", (e) => {
 });
 
 renderCountdown();
+renderProfileButton();
+$("#profileBtn").onclick = openProfiles;
 route();
 
 if ("serviceWorker" in navigator) {

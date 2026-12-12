@@ -16,7 +16,10 @@
 <body>
   <header class="topbar">
     <h1><span class="logo">旅</span> Tabi Nihongo</h1>
-    <div id="countdown" class="countdown"></div>
+    <div class="top-right">
+      <div id="countdown" class="countdown"></div>
+      <button id="profileBtn" class="avatar"></button>
+    </div>
   </header>
 
   <main id="view" tabindex="-1"></main>
@@ -30,8 +33,11 @@
   </nav>
 
   <div id="overlay" class="overlay" hidden></div>
+  <div id="sheet" class="sheet-backdrop" hidden></div>
 
   <script src="data.js"></script>
+  <script src="firebase-config.js"></script>
   <script src="app.js"></script>
+  <script type="module" src="sync.js"></script>
 </body>
 </html>
