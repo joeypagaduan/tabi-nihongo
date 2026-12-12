@@ -35,7 +35,7 @@ const profile = () => profiles.find((p) => p.id === activeId);
 const saveProfiles = () => store.set("profiles", profiles);
 
 // Keys that sync to the cloud when a profile is signed in.
-const SYNCED = ["favs", "stats", "tripDate", "sessions", "progress", "activity"];
+const SYNCED = ["favs", "stats", "tripDate", "sessions", "progress", "activity", "settings"];
 const pstore = {
   get: (key, fallback, pid = activeId) => store.get(`p:${pid}:${key}`, fallback),
   set(key, val, pid = activeId) {
@@ -64,7 +64,32 @@ const favs = new Set(pstore.get("favs", []));
 const stats = pstore.get("stats", {});       // itemId -> {c: correct, w: wrong}
 const activity = pstore.get("activity", {}); // "YYYY-MM-DD" -> answers that day
 const guideOpen = {};
-const DAILY_GOAL = 20;
+
+// ---------- Settings (per profile, synced) ----------
+const APP_URL = "https://joeypagaduan.github.io/tabi-nihongo/";
+const DEFAULT_SETTINGS = {
+  theme: "system", accent: "red", textSize: "md", romaji: true, kanaHints: true,
+  dailyGoal: 20, speechRate: "normal", autoplay: true, splash: true,
+};
+const ACCENTS = { red: ["Hinomaru red", "#c8102e"], indigo: ["Indigo", "#4f46e5"], teal: ["Teal", "#0f8b8d"], purple: ["Wisteria", "#7c3aed"], sumi: ["Sumi ink", "#3f3f46"] };
+const TEXT_SIZES = { sm: "15px", md: "16px", lg: "18px", xl: "20px" };
+const SPEECH_RATES = { slow: 0.65, normal: 0.85, fast: 1 };
+const settings = Object.assign({}, DEFAULT_SETTINGS, ui.romaji === false ? { romaji: false } : {}, pstore.get("settings", {}));
+
+function applySettings() {
+  const root = document.documentElement;
+  if (settings.theme === "light" || settings.theme === "dark") root.dataset.theme = settings.theme;
+  else delete root.dataset.theme;
+  root.dataset.accent = ACCENTS[settings.accent] ? settings.accent : "red";
+  root.style.fontSize = TEXT_SIZES[settings.textSize] || "16px";
+  document.body.classList.toggle("no-romaji", !settings.romaji);
+  document.body.classList.toggle("no-kana", !settings.kanaHints);
+  const dark = settings.theme === "dark" || (settings.theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+  $("#themeColor")?.setAttribute("content", dark ? "#121214" : "#f6f4f1");
+  // Read by the inline script in index.html before first paint.
+  store.set("boot", { theme: settings.theme, accent: settings.accent, fontSize: TEXT_SIZES[settings.textSize], splash: settings.splash });
+}
+function saveSettings() { pstore.set("settings", { ...settings }); applySettings(); }
 
 // ---------- Helpers ----------
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -91,6 +116,11 @@ const ICON_PATHS = {
   plane: '<path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>',
   more: '<circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/>',
   play: '<path d="M7 4v16l13-8z"/>',
+  gear: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+  share: '<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/>',
+  copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
+  qr: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h4v4h-4"/>',
 };
 const icon = (name, cls = "") =>
   `<svg class="i ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name]}</svg>`;
@@ -168,7 +198,7 @@ function speak(text) {
   if (!("speechSynthesis" in window)) return;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(speakable(text));
-  u.lang = "ja-JP"; u.rate = 0.85;
+  u.lang = "ja-JP"; u.rate = SPEECH_RATES[settings.speechRate] || 0.85;
   if (jaVoice) u.voice = jaVoice;
   speechSynthesis.speak(u);
 }
@@ -290,12 +320,12 @@ function renderHome() {
           <div class="hello"><span class="jp">${greeting()}</span>, ${esc(p.name)}</div>
           <button class="trip" data-home="trip">${icon("plane")} ${esc(tripLabel())}</button>
         </div>
-        ${ring(today / DAILY_GOAL, `${today}<small>/${DAILY_GOAL}</small>`, 64)}
+        ${ring(today / settings.dailyGoal, `${today}<small>/${settings.dailyGoal}</small>`, 64)}
       </div>
       <div class="hero-stats">
         <div>${icon("flame")}<b>${st}</b> day streak</div>
         <div>${icon("check")}<b>${known}</b> known</div>
-        <div>${icon("practice")}<b>${today >= DAILY_GOAL ? "Goal met!" : DAILY_GOAL - today}</b>${today >= DAILY_GOAL ? "" : " to goal"}</div>
+        <div>${icon("practice")}<b>${today >= settings.dailyGoal ? "Goal met!" : settings.dailyGoal - today}</b>${today >= settings.dailyGoal ? "" : " to goal"}</div>
       </div>
     </section>
 
@@ -374,12 +404,12 @@ function renderKana(body) {
         <button data-script="hira" class="${!kata ? "on" : ""}">ひらがな</button>
         <button data-script="kata" class="${kata ? "on" : ""}">カタカナ</button>
       </div>
-      <label class="switch"><input type="checkbox" id="romajiToggle" ${ui.romaji ? "checked" : ""}><span></span> Romaji</label>
+      <label class="switch"><input type="checkbox" id="romajiToggle" ${settings.romaji ? "checked" : ""}><span></span> Romaji</label>
     </div>
     <p class="sub">${kata
       ? "Used for foreign words: menus, brands, and words like トイレ (toilet) and コーヒー (coffee)."
       : "The basic Japanese alphabet. Learn this first."} Tap a character to hear it. <b>${knownIn(list)}/${list.length}</b> known.</p>
-    <div class="${ui.romaji ? "" : "hide-romaji"}">
+    <div>
       ${grid(KANA_ROWS)}
       <h3 class="sec">Voiced sounds ゛゜</h3>${grid(DAKUTEN_ROWS)}
       <h3 class="sec">Combinations ゃ ゅ ょ</h3>${grid(YOON_ROWS, "three")}
@@ -391,7 +421,7 @@ function renderKana(body) {
     </div>
     <a class="cta" href="#practice/d-${ui.script}">${icon("practice")} Practice ${kata ? "katakana" : "hiragana"}</a>`;
   body.querySelectorAll("[data-script]").forEach((b) => b.onclick = () => { ui.script = b.dataset.script; saveUi(); renderKana(body); });
-  $("#romajiToggle").onchange = (e) => { ui.romaji = e.target.checked; saveUi(); renderKana(body); };
+  $("#romajiToggle").onchange = (e) => { settings.romaji = e.target.checked; saveSettings(); };
 }
 
 function renderList(body, { items, cats, catKey, sub, maskable = false }) {
@@ -472,13 +502,46 @@ function syncSection() {
     <button class="linkbtn" data-act="signout">Sign out</button></div>`;
   return `<div class="syncbox">
     <button class="google" data-act="signin">Sign in with Google to sync</button>
-    <p class="muted">Keeps ${esc(p.name)}'s progress and open practice sessions the same on all your devices. Optional; everything works without it.</p></div>`;
+    <p class="muted">Keeps ${esc(p.name)}'s progress, settings and open practice sessions the same on all your devices. Optional; everything works without it.</p></div>`;
+}
+
+// Actions shared by the people sheet and Settings → Profile.
+async function profileAction(act) {
+  const p = profile();
+  if (act === "trip") setTripDate();
+  else if (act === "add") {
+    const name = prompt("Name of the person to add:");
+    if (!name || !name.trim()) return;
+    const id = newId();
+    profiles.push({ id, name: name.trim().slice(0, 30) });
+    saveProfiles();
+    switchProfile(id);
+  } else if (act === "rename") {
+    const name = prompt("New name:", p.name);
+    if (!name || !name.trim()) return;
+    p.name = name.trim().slice(0, 30); saveProfiles(); renderProfileButton(); route();
+  } else if (act === "reset") {
+    if (!confirm(`Reset all of ${p.name}'s practice progress, levels and open sessions? Saved phrases and settings are kept.`)) return;
+    pstore.set("resetAt", Date.now());
+    for (const k of ["stats", "progress", "activity", "sessions"]) pstore.set(k, {});
+    location.reload();
+  } else if (act === "delete") {
+    if (!confirm(`Remove ${p.name} and all their progress from this device?` + (p.uid ? " (Their synced copy in the cloud is kept.)" : ""))) return;
+    if (p.uid && window.TN.sync) await window.TN.sync.signOut().catch(() => {});
+    Object.keys(localStorage).filter((k) => k.startsWith(`tn:p:${p.id}:`)).forEach((k) => localStorage.removeItem(k));
+    profiles.splice(profiles.indexOf(p), 1); saveProfiles();
+    switchProfile(profiles[0].id);
+  } else if (act === "signin") {
+    try { await window.TN.sync.signIn(); }
+    catch (err) { alert("Sign-in didn't work: " + (err.code || err.message) + (window.navigator.standalone ? "\n\nOn iPhone, try signing in from Safari instead of the home-screen app." : "")); }
+  } else if (act === "signout") {
+    if (confirm(`Stop syncing ${p.name}? Progress stays on this device.`)) await window.TN.sync.signOut();
+  } else if (act === "people") openProfiles();
 }
 
 function openProfiles() {
   const sh = $("#sheet");
-  const p = profile();
-  sh.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="People and settings">
+  sh.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="Who's studying">
     <div class="grab"></div>
     <h2>Who's studying?</h2>
     <div class="plist">${profiles.map((x) => `
@@ -489,55 +552,174 @@ function openProfiles() {
       </button>`).join("")}
     </div>
     <button class="addp" data-act="add">＋ Add a person</button>
-    ${syncSection()}
-    <h3 class="sec">Settings for ${esc(p.name)}</h3>
     <div class="settings">
-      <button data-act="trip"><span>Trip date</span><b>${esc(pstore.get("tripDate", null) || "Not set")}</b></button>
-      <button data-act="rename"><span>Rename</span><b>${esc(p.name)}</b></button>
-      <button data-act="reset"><span>Reset practice progress</span><b></b></button>
-      ${profiles.length > 1 ? `<button data-act="delete" class="danger"><span>Remove ${esc(p.name)} from this device</span><b></b></button>` : ""}
+      <button data-act="go-settings"><span>${icon("gear")} Settings & sync</span>${icon("chevron")}</button>
     </div>
     <button class="primary" data-act="close">Done</button>
   </div>`;
   sh.hidden = false;
   requestAnimationFrame(() => sh.classList.add("open"));
-  sh.onclick = async (e) => {
+  sh.onclick = (e) => {
     if (e.target === sh) { closeProfiles(); return; }
     const row = e.target.closest("[data-pid]");
     if (row) { if (row.dataset.pid !== activeId) switchProfile(row.dataset.pid); else closeProfiles(); return; }
     const act = e.target.closest("[data-act]")?.dataset.act;
     if (act === "close") closeProfiles();
-    else if (act === "trip") { setTripDate(); openProfiles(); }
-    else if (act === "add") {
-      const name = prompt("Name of the person to add:");
-      if (!name || !name.trim()) return;
-      const id = newId();
-      profiles.push({ id, name: name.trim().slice(0, 30) });
-      saveProfiles();
-      switchProfile(id);
-    } else if (act === "rename") {
-      const name = prompt("New name:", p.name);
-      if (!name || !name.trim()) return;
-      p.name = name.trim().slice(0, 30); saveProfiles(); renderProfileButton(); openProfiles(); route();
-    } else if (act === "reset") {
-      if (!confirm(`Reset all of ${p.name}'s practice progress, levels and open sessions? Saved phrases are kept.`)) return;
-      pstore.set("resetAt", Date.now());
-      for (const k of ["stats", "progress", "activity", "sessions"]) pstore.set(k, {});
-      location.reload();
-    } else if (act === "delete") {
-      if (!confirm(`Remove ${p.name} and all their progress from this device?` + (p.uid ? " (Their synced copy in the cloud is kept.)" : ""))) return;
-      if (p.uid && window.TN.sync) await window.TN.sync.signOut().catch(() => {});
-      Object.keys(localStorage).filter((k) => k.startsWith(`tn:p:${p.id}:`)).forEach((k) => localStorage.removeItem(k));
-      profiles.splice(profiles.indexOf(p), 1); saveProfiles();
-      switchProfile(profiles[0].id);
-    } else if (act === "signin") {
-      try { await window.TN.sync.signIn(); }
-      catch (err) { alert("Sign-in didn't work: " + (err.code || err.message) + (window.navigator.standalone ? "\n\nOn iPhone, try signing in from Safari instead of the home-screen app." : "")); }
-    } else if (act === "signout") {
-      if (confirm(`Stop syncing ${p.name}? Progress stays on this device.`)) await window.TN.sync.signOut();
+    else if (act === "go-settings") { closeProfiles(); location.hash = "#settings/profile"; }
+    else if (act) profileAction(act);
+  };
+}
+
+// ---------- Settings page ----------
+const SETTINGS_TABS = [["display", "Display"], ["profile", "Profile"], ["about", "About"], ["share", "Share"]];
+
+function renderSettings(tab) {
+  if (!SETTINGS_TABS.some(([k]) => k === tab)) tab = "display";
+  view.innerHTML = `
+    <h1 class="title">Settings</h1>
+    <nav class="seg-scroll">${SETTINGS_TABS.map(([k, label]) =>
+      `<a href="#settings/${k}" class="segtab ${k === tab ? "on" : ""}">${label}</a>`).join("")}</nav>
+    <div id="setBody"></div>`;
+  const body = $("#setBody");
+  ({ display: settingsDisplay, profile: settingsProfile, about: settingsAbout, share: settingsShare })[tab](body);
+}
+
+const segOpt = (key, opts) => `<div class="seg wide" role="radiogroup">${opts.map(([v, label, style]) =>
+  `<button role="radio" aria-checked="${String(settings[key]) === String(v)}" data-key="${key}" data-val="${v}" class="${String(settings[key]) === String(v) ? "on" : ""}" ${style ? `style="${style}"` : ""}>${label}</button>`).join("")}</div>`;
+const swOpt = (key, label) => `<label class="switch"><input type="checkbox" data-key="${key}" ${settings[key] ? "checked" : ""} aria-label="${esc(label)}"><span></span></label>`;
+const srow = (label, desc, control, stack = false) =>
+  `<div class="srow ${stack ? "stack" : ""}"><div class="slabel"><b>${label}</b>${desc ? `<small>${desc}</small>` : ""}</div>${control}</div>`;
+
+function settingsDisplay(body) {
+  body.innerHTML = `
+    <h3 class="sec">Appearance</h3>
+    <div class="spanel">
+      ${srow("Theme", "", segOpt("theme", [["system", "Auto"], ["light", "Light"], ["dark", "Dark"]]), true)}
+      ${srow("Accent color", esc(ACCENTS[settings.accent]?.[0] || ""), `<div class="swatches">${Object.entries(ACCENTS).map(([k, [name, c]]) =>
+        `<button class="swatch ${settings.accent === k ? "on" : ""}" data-key="accent" data-val="${k}" style="--c:${c}" aria-label="${name}" title="${name}"></button>`).join("")}</div>`, true)}
+      ${srow("Text size", "", segOpt("textSize", [["sm", "A", "font-size:.8rem"], ["md", "A", "font-size:.95rem"], ["lg", "A", "font-size:1.1rem"], ["xl", "A", "font-size:1.3rem"]]), true)}
+      <div class="preview card"><div class="body"><div class="ja">ありがとうございます</div><div class="ro">arigatō gozaimasu</div><div class="en">Thank you</div></div></div>
+    </div>
+    <h3 class="sec">Learning</h3>
+    <div class="spanel">
+      ${srow("Show romaji", "Latin-letter readings like “arigatō” in lists and the kana chart", swOpt("romaji", "Show romaji"))}
+      ${srow("Show kana readings", "Hiragana above kanji words, e.g. 駅 → えき", swOpt("kanaHints", "Show kana readings"))}
+      ${srow("Daily goal", "Answers per day", segOpt("dailyGoal", [[10, "10"], [20, "20"], [30, "30"], [50, "50"]]), true)}
+    </div>
+    <h3 class="sec">Audio</h3>
+    <div class="spanel">
+      ${srow("Speech speed", "", `<div class="rowctl">${segOpt("speechRate", [["slow", "Slow"], ["normal", "Normal"], ["fast", "Fast"]])}
+        <button class="iconbtn" data-test-voice aria-label="Test voice">${icon("speaker")}</button></div>`, true)}
+      ${srow("Auto-play audio", "Speak the answer after each practice question", swOpt("autoplay", "Auto-play audio"))}
+      ${canSpeak() ? "" : `<p class="muted pad">No Japanese voice found on this device. To hear audio, add a Japanese voice in your device's text-to-speech settings.</p>`}
+    </div>
+    <h3 class="sec">App</h3>
+    <div class="spanel">
+      ${srow("Title screen", "Show the title screen when the app opens", swOpt("splash", "Title screen"))}
+    </div>
+    <button class="linkbtn center" data-reset-display>Reset display settings</button>`;
+
+  body.onclick = (e) => {
+    const b = e.target.closest("button[data-key]");
+    if (b) {
+      const key = b.dataset.key;
+      settings[key] = key === "dailyGoal" ? Number(b.dataset.val) : b.dataset.val;
+      saveSettings(); settingsDisplay(body);
+      if (key === "speechRate") speak("ありがとうございます");
+      return;
+    }
+    if (e.target.closest("[data-test-voice]")) speak("ありがとうございます");
+    if (e.target.closest("[data-reset-display]") && confirm("Reset all display settings to their defaults?")) {
+      Object.assign(settings, DEFAULT_SETTINGS); saveSettings(); settingsDisplay(body); toast("Display settings reset");
+    }
+  };
+  body.onchange = (e) => {
+    const key = e.target.dataset?.key;
+    if (key) { settings[key] = e.target.checked; saveSettings(); }
+  };
+}
+
+function settingsProfile(body) {
+  const p = profile();
+  body.innerHTML = `
+    <div class="spanel">
+      <div class="pcard">
+        <span class="avatar big" style="background:${avatarColor(p.id)}">${esc(initial(p.name))}</span>
+        <div><b>${esc(p.name)}</b><small>${plural(knownCount(p.id), "item")} known${p.uid ? " · ☁️ synced" : ""}</small></div>
+      </div>
+    </div>
+    <div class="settings">
+      <button data-act="trip"><span>Trip date</span><b>${esc(pstore.get("tripDate", null) || "Not set")} ${icon("chevron")}</b></button>
+      <button data-act="rename"><span>Name</span><b>${esc(p.name)} ${icon("chevron")}</b></button>
+      <button data-act="people"><span>Switch or add a person</span><b>${plural(profiles.length, "person").replace("persons", "people")} ${icon("chevron")}</b></button>
+    </div>
+    ${window.FIREBASE_CONFIG ? `<h3 class="sec">Sync</h3>${syncSection()}` : ""}
+    <h3 class="sec">Data</h3>
+    <div class="settings">
+      <button data-act="reset"><span>Reset practice progress</span>${icon("chevron")}</button>
+      ${profiles.length > 1 ? `<button data-act="delete" class="danger"><span>Remove ${esc(p.name)} from this device</span>${icon("chevron")}</button>` : ""}
+    </div>`;
+  body.onclick = (e) => {
+    const act = e.target.closest("[data-act]")?.dataset.act;
+    if (act) profileAction(act);
+  };
+}
+
+function settingsAbout(body) {
+  const list = (label, items, cls) => items.length
+    ? `<div class="chg ${cls}"><span class="chg-tag">${label}</span><ul>${items.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "";
+  const release = (r, i) => `<details class="release" ${i === 0 ? "open" : ""}>
+      <summary><span class="vbadge">v${esc(r.version)}</span><b>${esc(r.title)}</b><small>${esc(r.date)}</small></summary>
+      <div class="rel-body">${list("Added", r.added, "add")}${list("Changed", r.changed, "chg-c")}${list("Removed", r.removed, "rem")}</div>
+    </details>`;
+  body.innerHTML = `
+    <div class="about-hero">
+      <div class="splash-logo small">旅</div>
+      <h2>Tabi Nihongo</h2>
+      <p class="about-sub">Travel Japanese</p>
+      <p class="about-meta">Version ${esc(self.APP_VERSION)} · Created by <b>whathappened?</b></p>
+    </div>
+    <p class="about-desc">A pocket guide for getting by in Japan: read kana and signs, use survival phrases, and practice a little every day, with extra help for MagicCon Tokyo. Works offline once it's installed.</p>
+    <h3 class="sec">What's new</h3>
+    <div class="releases">${(self.CHANGELOG || []).map(release).join("")}</div>
+    <h3 class="sec">Privacy</h3>
+    <p class="fine">Your progress is stored on this device. If you sign in with Google, a copy is kept in the app's Firebase database so it can sync across your devices. Only you can read it. Nothing is sold or shared.</p>
+    <p class="fine">Magic: The Gathering and MagicCon are trademarks of Wizards of the Coast. Tabi Nihongo is a fan-made study aid and is not affiliated with or endorsed by Wizards of the Coast. Event details may change; check the official MagicCon site.</p>`;
+}
+
+function settingsShare(body) {
+  body.innerHTML = `
+    <div class="sharecard">
+      <button class="qrbox" data-share="full" aria-label="Show QR code full screen"><img src="qr.svg" alt="QR code linking to Tabi Nihongo" width="220" height="220"></button>
+      <b>Scan to open Tabi Nihongo</b>
+      <p class="sub">Point a phone camera at the code. Tap it to show it full screen.</p>
+      <div class="urlbox">${esc(APP_URL.replace("https://", "").replace(/\/$/, ""))}</div>
+    </div>
+    <div class="sbtns">
+      ${navigator.share ? `<button class="primary" data-share="native">${icon("share")} Share…</button>` : ""}
+      <button class="${navigator.share ? "secondary" : "primary"}" data-share="copy">${icon("copy")} Copy link</button>
+      <button class="secondary" data-share="full">${icon("qr")} Show QR code full screen</button>
+      <a class="secondary" href="qr.svg" download="tabi-nihongo-qr.svg">${icon("download")} Download QR code</a>
+    </div>`;
+  body.onclick = async (e) => {
+    const act = e.target.closest("[data-share]")?.dataset.share;
+    if (act === "native") {
+      navigator.share({ title: "Tabi Nihongo", text: "Learn travel Japanese for your trip with Tabi Nihongo:", url: APP_URL }).catch(() => {});
+    } else if (act === "copy") {
+      try { await navigator.clipboard.writeText(APP_URL); toast("Link copied"); }
+      catch { prompt("Copy this link:", APP_URL); }
+    } else if (act === "full") {
+      const o = $("#overlay");
+      o.innerHTML = `<img class="bigqr" src="qr.svg" alt="QR code linking to Tabi Nihongo">
+        <div class="small"><b>Tabi Nihongo</b> · Travel Japanese</div>
+        <div class="small">${esc(APP_URL.replace("https://", ""))}</div>
+        <div class="hint">Tap anywhere to close</div>`;
+      o.hidden = false;
+      o.onclick = () => { o.hidden = true; };
     }
   };
 }
+
 function closeProfiles() {
   const sh = $("#sheet");
   sh.classList.remove("open");
@@ -556,6 +738,8 @@ window.TN = {
     for (const k in activity) delete activity[k];
     Object.assign(activity, pstore.get("activity", {}));
     favs.clear(); pstore.get("favs", []).forEach((f) => favs.add(f));
+    Object.assign(settings, DEFAULT_SETTINGS, pstore.get("settings", {}));
+    applySettings();
     window.Practice?.reload();
     renderProfileButton();
     const typing = document.activeElement?.matches?.("input");
@@ -564,6 +748,7 @@ window.TN = {
   syncChanged() {
     renderProfileButton();
     if (!$("#sheet").hidden) openProfiles();
+    if (location.hash === "#settings/profile") route();
   },
 };
 
@@ -578,16 +763,35 @@ function route() {
   const tab = TABS.includes(a) ? a : a === "s" ? "practice" : "home";
   if (a !== "s" && !(a === "practice" && b)) window.lastPage = location.hash || "#home"; // where "exit" returns to
   document.body.classList.toggle("focus", a === "s");
-  document.querySelectorAll(".tabbar a").forEach((x) => x.classList.toggle("active", x.dataset.tab === tab));
+  document.querySelectorAll(".tabbar a").forEach((x) => x.classList.toggle("active", a !== "settings" && x.dataset.tab === tab));
+  $("#settingsBtn").classList.toggle("on", a === "settings");
   view.classList.remove("enter"); void view.offsetWidth; view.classList.add("enter");
   if (a === "practice") b ? window.Practice.openDeck(b) : window.Practice.renderPractice();
   else if (a === "s") window.Practice.renderSession(b);
   else if (a === "learn") renderLearn(b);
   else if (a === "saved") renderSaved();
+  else if (a === "settings") renderSettings(b);
   else renderHome();
 }
 
+function showSplash() {
+  const sp = $("#splash");
+  if (!sp) return;
+  if (document.documentElement.classList.contains("nosplash") || !settings.splash) { sp.remove(); return; }
+  sessionStorage.setItem("tn:splashed", "1"); // once per app launch, not on in-app reloads
+  const dismiss = () => {
+    if (sp.classList.contains("out")) return;
+    sp.classList.add("out");
+    setTimeout(() => sp.remove(), 500);
+  };
+  sp.onclick = dismiss;
+  setTimeout(dismiss, 2000);
+}
+
 function boot() {
+  applySettings();
+  showSplash();
+  matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", applySettings);
   renderProfileButton();
   $("#profileBtn").onclick = openProfiles;
   window.addEventListener("hashchange", () => { route(); window.scrollTo(0, 0); });

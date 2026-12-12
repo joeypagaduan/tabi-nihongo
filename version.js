@@ -1,0 +1,80 @@
+// The app version and the in-app changelog, in one place.
+// For every release: bump APP_VERSION and add an entry at the TOP of CHANGELOG
+// (minor version for new features, patch version for fixes).
+// The service worker reads this file too, so a new version also refreshes the offline cache.
+self.APP_VERSION = "1.4.0";
+
+self.CHANGELOG = [
+  {
+    version: "1.4.0", date: "2026-12-12", title: "Title screen, settings & sharing",
+    added: [
+      "Title screen with the app name, its English meaning (“Travel Japanese”), developer credit and version number",
+      "Settings page (gear button, top right) with Display, Profile, About and Share tabs",
+      "Display options: theme (auto, light, dark), accent color, text size, romaji, kana readings, daily goal, speech speed, auto-play audio, and title screen on/off",
+      "About tab with this version history",
+      "Share tab: share the app link, copy it, or show a QR code to scan in person",
+      "Version number on the title screen and in About",
+    ],
+    changed: [
+      "Profile settings (trip date, rename, sync, reset) moved from the avatar menu to Settings → Profile",
+      "The romaji switch now applies across the whole app, not just the kana chart",
+      "Display settings sync with your Google account along with your progress",
+    ],
+    removed: [],
+  },
+  {
+    version: "1.3.0", date: "2026-12-12", title: "Practice mode & redesign",
+    added: [
+      "Practice: a 20-level path in 4 stages, where passing a level (70%+) unlocks the next",
+      "Situation packs: restaurant, trains, shopping, hotel, directions, emergencies, and MagicCon",
+      "87 common everyday words, with their own practice decks",
+      "Drills: hiragana, katakana, signs, listening, and review of your mistakes",
+      "Questions that get harder as you learn each item, up to listening and typing the romaji",
+      "Resumable sessions: leave a quiz midway and pick it up later, even on another device, with several open at once",
+      "Results screen with stars, level unlocks and the items to review",
+      "Home screen with daily goal, streak, Continue, Up next and search across everything",
+    ],
+    changed: [
+      "Complete visual redesign with new icons, dark mode and a full-screen quiz player",
+      "Navigation simplified to four tabs: Home, Practice, Learn, Saved",
+    ],
+    removed: [
+      "The old Quiz tab (replaced by Practice)",
+      "Separate Kana, Phrases, Signs and MagicCon tabs (now all inside Learn)",
+      "Trip countdown in the header (now on Home)",
+    ],
+  },
+  {
+    version: "1.2.0", date: "2026-12-12", title: "Profiles & cloud sync",
+    added: [
+      "Profiles, so several people can share one device and keep separate progress",
+      "Optional Google sign-in to sync a profile across devices",
+    ],
+    changed: ["Existing progress moves into the first profile automatically"],
+    removed: [],
+  },
+  {
+    version: "1.1.0", date: "2026-12-12", title: "MagicCon Tokyo",
+    added: [
+      "MagicCon section: event guide (dates, hours, how to get to Makuhari Messe), table phrases, card terms and trading vocabulary",
+      "Trains & subway phrases with a how-the-trains-work guide",
+      "More restaurant phrases with an etiquette guide",
+      "New station and restaurant signs",
+      "Magic terms quiz",
+    ],
+    changed: ["The app refreshes itself when a new version is installed"],
+    removed: [],
+  },
+  {
+    version: "1.0.0", date: "2026-12-12", title: "First release",
+    added: [
+      "Hiragana and katakana charts with audio",
+      "About 80 survival phrases with audio and a full-screen “show to staff” mode",
+      "About 70 common signs",
+      "Multiple-choice quizzes that repeat what you miss",
+      "Works offline and installs to your phone's home screen",
+    ],
+    changed: [],
+    removed: [],
+  },
+];

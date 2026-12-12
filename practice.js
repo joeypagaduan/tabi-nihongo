@@ -283,7 +283,7 @@
     s.updatedAt = Date.now();
     saveSessions();
     navigator.vibrate?.(ok ? 12 : [40, 60, 40]);
-    if (q.type !== "listen" || !ok) speakItem(it);
+    if (settings.autoplay && (q.type !== "listen" || !ok)) speakItem(it);
     renderSession(s.id);
   }
 

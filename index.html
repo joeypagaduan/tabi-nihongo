@@ -5,8 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Tabi Nihongo: Japanese for your trip</title>
   <meta name="description" content="Learn kana, survival phrases and common signs before your trip to Japan. Works offline.">
-  <meta name="theme-color" content="#f6f4f1" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#121214" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f6f4f1" id="themeColor">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
@@ -14,11 +13,39 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Tabi Nihongo">
   <link rel="stylesheet" href="styles.css">
+  <script src="version.js"></script>
+  <script>
+    // Apply theme, accent and text size before first paint; decide whether to show the title screen.
+    (function () {
+      var b = {}; try { b = JSON.parse(localStorage.getItem("tn:boot")) || {}; } catch (e) {}
+      var r = document.documentElement;
+      if (b.theme === "light" || b.theme === "dark") r.setAttribute("data-theme", b.theme);
+      r.setAttribute("data-accent", b.accent || "red");
+      if (b.fontSize) r.style.fontSize = b.fontSize;
+      if (b.splash === false || sessionStorage.getItem("tn:splashed")) r.classList.add("nosplash");
+    })();
+  </script>
 </head>
 <body>
+  <div id="splash" class="splash" aria-hidden="true">
+    <div class="splash-inner">
+      <div class="splash-logo">旅</div>
+      <h1>Tabi Nihongo</h1>
+      <p class="splash-sub">Travel Japanese</p>
+    </div>
+    <div class="splash-foot">
+      <div>Created by <b>whathappened?</b></div>
+      <div class="splash-ver">Version <span id="splashVersion"></span></div>
+    </div>
+  </div>
+  <script>document.getElementById("splashVersion").textContent = self.APP_VERSION;</script>
+
   <header class="topbar">
     <a class="brand" href="#home" aria-label="Tabi Nihongo home"><span class="logo">旅</span><span>Tabi Nihongo</span></a>
-    <button id="profileBtn" class="avatar"></button>
+    <div class="hactions">
+      <a href="#settings" id="settingsBtn" class="hbtn" aria-label="Settings"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></a>
+      <button id="profileBtn" class="avatar"></button>
+    </div>
   </header>
 
   <main id="view" tabindex="-1"></main>

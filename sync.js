@@ -40,7 +40,7 @@ async function init() {
 
   // ----- local <-> remote -----
   // A profile's synced state. `at` holds when each field last changed.
-  const FIELDS = { favs: [], stats: {}, tripDate: null, sessions: {}, progress: {}, activity: {} };
+  const FIELDS = { favs: [], stats: {}, tripDate: null, sessions: {}, progress: {}, activity: {}, settings: {} };
   const readLocal = () => {
     const d = { at: {}, updatedAt: TN.pstore.get("updatedAt", 0), resetAt: TN.pstore.get("resetAt", 0) };
     for (const k in FIELDS) { d[k] = TN.pstore.get(k, FIELDS[k]); d.at[k] = TN.pstore.get("at:" + k, 0); }
@@ -58,7 +58,7 @@ async function init() {
   //  - stats, progress, activity only grow, so take the larger value per entry
   //    (unless a newer "reset progress" makes a side's copy stale);
   //  - sessions: the most recently updated copy of each session wins;
-  //  - saved phrases and trip date: whichever side changed that field last wins.
+  //  - saved phrases, trip date and settings: whichever side changed that field last wins.
   const GROW = ["stats", "progress", "activity", "sessions"];
   function merge(a, b) {
     const at = (x, k) => (x.at && x.at[k]) || 0;
@@ -82,7 +82,7 @@ async function init() {
       resetAt,
     };
     for (const k of GROW) out.at[k] = Math.max(at(a, k), at(b, k));
-    for (const k of ["favs", "tripDate"]) {
+    for (const k of ["favs", "tripDate", "settings"]) {
       const src = at(b, k) > at(a, k) ? b : a;
       out[k] = src[k] ?? FIELDS[k];
       out.at[k] = at(src, k);
