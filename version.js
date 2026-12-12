@@ -2,9 +2,25 @@
 // For every release: bump APP_VERSION and add an entry at the TOP of CHANGELOG
 // (minor version for new features, patch version for fixes).
 // The service worker reads this file too, so a new version also refreshes the offline cache.
-self.APP_VERSION = "1.4.0";
+self.APP_VERSION = "1.5.0";
 
 self.CHANGELOG = [
+  {
+    version: "1.5.0", date: "2026-12-12", title: "Profile photos & slang",
+    added: [
+      "Profile photos: take or choose a photo in Settings → Profile, then drag and zoom to crop it",
+      "Your photo shows in the header, the people menu and Settings, and syncs to your other devices",
+      "Slang section in Learn: 42 friendly, casual expressions in four groups (reactions, chatting with friends, feelings, and gamer & con slang)",
+      "A short guide on when casual Japanese is OK and when to stay polite",
+      "Two new Practice decks under Situations: “Chatting with friends” and “Gamer & con slang”",
+      "Slang and Share the app tiles on the Home screen",
+    ],
+    changed: [
+      "Search on Home now includes slang",
+      "The Listening drill now includes slang",
+    ],
+    removed: [],
+  },
   {
     version: "1.4.0", date: "2026-12-12", title: "Title screen, settings & sharing",
     added: [

@@ -35,7 +35,7 @@ const profile = () => profiles.find((p) => p.id === activeId);
 const saveProfiles = () => store.set("profiles", profiles);
 
 // Keys that sync to the cloud when a profile is signed in.
-const SYNCED = ["favs", "stats", "tripDate", "sessions", "progress", "activity", "settings"];
+const SYNCED = ["favs", "stats", "tripDate", "sessions", "progress", "activity", "settings", "photo"];
 const pstore = {
   get: (key, fallback, pid = activeId) => store.get(`p:${pid}:${key}`, fallback),
   set(key, val, pid = activeId) {
@@ -57,7 +57,7 @@ function switchProfile(id) {
 
 const ui = Object.assign({
   script: "hira", romaji: true, learn: "phrases", practiceTab: "path",
-  phraseCat: "Basics", wordCat: "Essentials", signCat: "Doors & facilities", mtgCat: "MagicCon Tokyo", maskSigns: false,
+  phraseCat: "Basics", wordCat: "Essentials", slangCat: "Reactions", signCat: "Doors & facilities", mtgCat: "MagicCon Tokyo", maskSigns: false,
 }, pstore.get("ui", {}));
 const saveUi = () => pstore.set("ui", ui);
 const favs = new Set(pstore.get("favs", []));
@@ -117,6 +117,9 @@ const ICON_PATHS = {
   more: '<circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/>',
   play: '<path d="M7 4v16l13-8z"/>',
   gear: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+  camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  minus: '<path d="M5 12h14"/>',
   share: '<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/>',
   copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
   download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
@@ -156,7 +159,8 @@ const ALL_SIGNS = fromTable(SIGNS, "s:", "sign");
 const ALL_MTG = fromTable(MTG, "m:", "mtg");
 const ALL_WORDS = Object.entries(WORDS).flatMap(([cat, list]) =>
   list.map(([ja, kana, ro, en, note]) => add({ id: "w:" + ja, kind: "word", cat, ja, kana, ro, en, note })));
-const REFERENCE = [...ALL_WORDS, ...ALL_PHRASES, ...ALL_SIGNS, ...ALL_MTG];
+const ALL_SLANG = fromTable(SLANG, "sl:", "slang");
+const REFERENCE = [...ALL_WORDS, ...ALL_PHRASES, ...ALL_SLANG, ...ALL_SIGNS, ...ALL_MTG];
 
 // ---------- Mastery ----------
 const itemScore = (id) => { const s = stats[id]; return s ? s.c - s.w * 1.5 : 0; };
@@ -301,6 +305,8 @@ const TILES = [
   ["#learn/signs", "出", "Signs & menus", "Read what you see"],
   ["#learn/words", "語", "Common words", `${ALL_WORDS.length} everyday words`],
   ["#learn/mtg", "🃏", "MagicCon", "Tokyo · May 14–16"],
+  ["#learn/slang", "😎", "Slang", "Talk like a friend"],
+  ["#settings/share", "share", "Share the app", "Link or QR code"],
 ];
 
 function renderHome() {
@@ -364,7 +370,7 @@ function renderHome() {
 }
 
 // ---------- Learn ----------
-const LEARN_TABS = [["kana", "Kana"], ["phrases", "Phrases"], ["words", "Words"], ["signs", "Signs"], ["mtg", "MagicCon"]];
+const LEARN_TABS = [["kana", "Kana"], ["phrases", "Phrases"], ["words", "Words"], ["slang", "Slang"], ["signs", "Signs"], ["mtg", "MagicCon"]];
 
 function renderLearn(section) {
   if (!LEARN_TABS.some(([k]) => k === section)) section = ui.learn;
@@ -382,6 +388,8 @@ function renderLearn(section) {
     sub: "The most useful everyday words. Practice them under Practice → Common words." });
   else if (section === "signs") renderList(body, { items: ALL_SIGNS, cats: Object.keys(SIGNS), catKey: "signCat", maskable: true,
     sub: "Kanji you'll see at stations, in shops and on menus." });
+  else if (section === "slang") renderList(body, { items: ALL_SLANG, cats: Object.keys(SLANG), catKey: "slangCat",
+    sub: "Casual Japanese for friends and fellow players. Friendly, nothing rude." });
   else if (section === "mtg") renderList(body, { items: ALL_MTG, cats: Object.keys(MTG), catKey: "mtgCat",
     sub: "Getting to MagicCon Tokyo, playing and trading with Japanese players, and card terms." });
 }
@@ -484,11 +492,25 @@ function knownCount(pid) {
   return Object.values(st).filter((s) => s.c - s.w * 1.5 >= 2).length;
 }
 
+// Profile photos: a small square JPEG data URL stored per profile (and synced).
+const PHOTO_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+function photoOf(pid) {
+  const ph = pstore.get("photo", null, pid);
+  return typeof ph === "string" && PHOTO_RE.test(ph) ? ph : null;
+}
+function avatarHtml(p, cls = "") {
+  const ph = photoOf(p.id);
+  return ph
+    ? `<span class="avatar photo ${cls}" style="background-image:url('${ph}')" role="img" aria-label="${esc(p.name)}"></span>`
+    : `<span class="avatar ${cls}" style="background:${avatarColor(p.id)}">${esc(initial(p.name))}</span>`;
+}
+
 function renderProfileButton() {
   const p = profile();
   const b = $("#profileBtn");
-  b.textContent = initial(p.name);
-  b.style.background = avatarColor(p.id);
+  const ph = photoOf(p.id);
+  b.textContent = ph ? "" : initial(p.name);
+  b.style.background = ph ? `center / cover no-repeat url('${ph}')` : avatarColor(p.id);
   b.setAttribute("aria-label", `${p.name}: switch person and settings`);
   b.classList.toggle("synced", !!p.uid);
 }
@@ -537,6 +559,90 @@ async function profileAction(act) {
   } else if (act === "signout") {
     if (confirm(`Stop syncing ${p.name}? Progress stays on this device.`)) await window.TN.sync.signOut();
   } else if (act === "people") openProfiles();
+  else if (act === "photo") choosePhoto();
+  else if (act === "photo-remove") {
+    if (!confirm("Remove your profile photo?")) return;
+    pstore.set("photo", null); renderProfileButton(); route(); toast("Photo removed");
+  }
+}
+
+// ---------- Profile photo picker & cropper ----------
+function choosePhoto() {
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = "image/*";
+  input.onchange = () => { if (input.files[0]) openCropper(input.files[0]); };
+  input.click();
+}
+
+async function openCropper(file) {
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.src = url;
+  try { await img.decode(); } catch { URL.revokeObjectURL(url); toast("Couldn't open that image"); return; }
+
+  const sh = $("#sheet");
+  sh.innerHTML = `<div class="sheet cropper" role="dialog" aria-modal="true" aria-label="Crop profile photo">
+    <div class="grab"></div>
+    <h2>Profile photo</h2>
+    <div class="cropwrap"><canvas id="cropCanvas" width="600" height="600"></canvas></div>
+    <label class="zoom">${icon("minus")}<input type="range" id="cropZoom" min="1" max="4" step="0.01" value="1" aria-label="Zoom">${icon("plus")}</label>
+    <p class="muted center">Drag to move · slide to zoom</p>
+    <div class="rbtns">
+      <button class="primary" data-crop="save">Use photo</button>
+      <button class="secondary" data-crop="cancel">Cancel</button>
+    </div>
+  </div>`;
+  sh.hidden = false;
+  requestAnimationFrame(() => sh.classList.add("open"));
+
+  const canvas = $("#cropCanvas"), ctx = canvas.getContext("2d"), S = canvas.width;
+  const base = Math.max(S / img.naturalWidth, S / img.naturalHeight); // "cover" scale
+  let zoom = 1, ox = 0, oy = 0;
+  const clamp = () => {
+    const s = base * zoom;
+    const mx = Math.max(0, (img.naturalWidth * s - S) / 2), my = Math.max(0, (img.naturalHeight * s - S) / 2);
+    ox = Math.min(mx, Math.max(-mx, ox)); oy = Math.min(my, Math.max(-my, oy));
+  };
+  const drawTo = (c, size) => {
+    const k = size / S, s = base * zoom * k;
+    const w = img.naturalWidth * s, h = img.naturalHeight * s;
+    c.fillStyle = "#fff"; c.fillRect(0, 0, size, size);
+    c.drawImage(img, (size - w) / 2 + ox * k, (size - h) / 2 + oy * k, w, h);
+  };
+  const draw = () => { clamp(); drawTo(ctx, S); };
+  draw();
+
+  let drag = null;
+  canvas.onpointerdown = (e) => { drag = { x: e.clientX, y: e.clientY, ox, oy }; canvas.setPointerCapture(e.pointerId); };
+  canvas.onpointermove = (e) => {
+    if (!drag) return;
+    const k = S / canvas.clientWidth;
+    ox = drag.ox + (e.clientX - drag.x) * k; oy = drag.oy + (e.clientY - drag.y) * k; draw();
+  };
+  canvas.onpointerup = canvas.onpointercancel = () => { drag = null; };
+  $("#cropZoom").oninput = (e) => { zoom = +e.target.value; draw(); };
+  canvas.onwheel = (e) => {
+    e.preventDefault();
+    zoom = Math.min(4, Math.max(1, zoom * (e.deltaY < 0 ? 1.08 : 0.93)));
+    $("#cropZoom").value = zoom; draw();
+  };
+
+  sh.onclick = (e) => {
+    const act = e.target.closest("[data-crop]")?.dataset.crop;
+    if (!act && e.target !== sh) return;
+    if (act === "save") {
+      const out = document.createElement("canvas");
+      out.width = out.height = 256;
+      drawTo(out.getContext("2d"), 256);
+      pstore.set("photo", out.toDataURL("image/jpeg", 0.85));
+      renderProfileButton();
+      toast("Profile photo updated");
+    }
+    URL.revokeObjectURL(url);
+    closeProfiles();
+    route();
+  };
 }
 
 function openProfiles() {
@@ -546,7 +652,7 @@ function openProfiles() {
     <h2>Who's studying?</h2>
     <div class="plist">${profiles.map((x) => `
       <button class="prow ${x.id === activeId ? "on" : ""}" data-pid="${x.id}">
-        <span class="avatar" style="background:${avatarColor(x.id)}">${esc(initial(x.name))}</span>
+        ${avatarHtml(x)}
         <span class="pname">${esc(x.name)}<small>${plural(knownCount(x.id), "item")} known${x.uid ? " · ☁️ synced" : ""}</small></span>
         ${x.id === activeId ? icon("check", "check") : ""}
       </button>`).join("")}
@@ -644,11 +750,13 @@ function settingsProfile(body) {
   body.innerHTML = `
     <div class="spanel">
       <div class="pcard">
-        <span class="avatar big" style="background:${avatarColor(p.id)}">${esc(initial(p.name))}</span>
+        <button class="avatar-edit" data-act="photo" aria-label="Change profile photo">${avatarHtml(p, "big")}<span class="cam">${icon("camera")}</span></button>
         <div><b>${esc(p.name)}</b><small>${plural(knownCount(p.id), "item")} known${p.uid ? " · ☁️ synced" : ""}</small></div>
       </div>
     </div>
     <div class="settings">
+      <button data-act="photo"><span>Profile photo</span><b>${photoOf(p.id) ? "Change" : "Add"} ${icon("chevron")}</b></button>
+      ${photoOf(p.id) ? `<button data-act="photo-remove"><span>Remove photo</span>${icon("chevron")}</button>` : ""}
       <button data-act="trip"><span>Trip date</span><b>${esc(pstore.get("tripDate", null) || "Not set")} ${icon("chevron")}</b></button>
       <button data-act="rename"><span>Name</span><b>${esc(p.name)} ${icon("chevron")}</b></button>
       <button data-act="people"><span>Switch or add a person</span><b>${plural(profiles.length, "person").replace("persons", "people")} ${icon("chevron")}</b></button>
@@ -747,8 +855,8 @@ window.TN = {
   },
   syncChanged() {
     renderProfileButton();
-    if (!$("#sheet").hidden) openProfiles();
-    if (location.hash === "#settings/profile") route();
+    if (!$("#sheet").hidden && $("#sheet .plist")) openProfiles(); // only redraw the people menu, never the photo cropper
+    if (location.hash === "#settings/profile" && $("#sheet").hidden) route();
   },
 };
 
@@ -766,6 +874,7 @@ function route() {
   document.querySelectorAll(".tabbar a").forEach((x) => x.classList.toggle("active", a !== "settings" && x.dataset.tab === tab));
   $("#settingsBtn").classList.toggle("on", a === "settings");
   view.classList.remove("enter"); void view.offsetWidth; view.classList.add("enter");
+  requestAnimationFrame(() => view.querySelector(".seg-scroll .segtab.on")?.scrollIntoView({ inline: "center", block: "nearest" }));
   if (a === "practice") b ? window.Practice.openDeck(b) : window.Practice.renderPractice();
   else if (a === "s") window.Practice.renderSession(b);
   else if (a === "learn") renderLearn(b);

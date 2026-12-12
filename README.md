@@ -15,6 +15,8 @@ A small, offline-friendly web app for learning enough Japanese for a trip: readi
 - **Saved:** starred items, with a full-screen "show to staff" mode.
 - **Title screen** with the app name, “Travel Japanese”, developer credit and version.
 - **Settings** (gear, top right): Display (theme, accent color, text size, romaji, kana readings, daily goal, speech speed, auto-play, title screen), Profile, About (version history) and Share (share link, copy link, QR code).
+- **Slang:** 42 friendly, casual expressions (reactions, chatting, feelings, gamer & con slang) with Practice decks.
+- **Profile photos:** add, crop and sync a photo per person (Settings → Profile).
 - **Profiles:** tap the avatar (top right) to switch people or change settings. Each person has their own progress, sessions, saved items and trip date.
 - **Optional sync:** a profile can sign in with Google to keep everything, including open sessions, in sync across devices (Firebase Auth and Firestore).
 - **Works offline:** a service worker caches everything. Use "Add to Home Screen" on your phone.

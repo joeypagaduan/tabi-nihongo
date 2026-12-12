@@ -501,3 +501,68 @@ const WORDS = {
     ["忙しい", "いそがしい", "isogashii", "Busy"],
   ],
 };
+
+// Casual Japanese & slang (friendly, nothing offensive). Same format as phrases: [japanese, romaji, english, note?]
+const SLANG = {
+  "Reactions": [
+    ["やばい！", "yabai!", "Whoa! / Amazing! / Uh-oh!", "Can be good or bad; tone tells you which. Hugely common."],
+    ["マジで？", "maji de?", "Seriously? / For real?"],
+    ["うそ！", "uso!", "No way!", "Literally “lie”, but it just means surprise. Not rude."],
+    ["ほんとに？", "honto ni?", "Really?"],
+    ["すげー！", "sugē!", "Awesome!", "Extra-casual すごい (sugoi). Say すごい if unsure."],
+    ["うまい！", "umai!", "So good! / Tasty!", "For food, or for someone's skill: うまい！ = nice play!"],
+    ["へえ〜", "hē", "Huh, interesting", "The classic “oh really?” listening noise."],
+    ["なるほど", "naruhodo", "I see / That makes sense"],
+    ["確かに", "tashika ni", "True / Good point"],
+    ["いいね！", "ii ne!", "Nice! / Sounds good!"],
+    ["ウケる", "ukeru", "That's hilarious", "Young people's slang."],
+  ],
+  "Chatting with friends": [
+    ["めっちゃ", "meccha", "Super / really", "From Kansai dialect, now everywhere: めっちゃおいしい = super tasty."],
+    ["超", "chō", "Super / very", "超かわいい = super cute."],
+    ["まあまあ", "māmā", "So-so"],
+    ["そうそう", "sō sō", "Yeah, exactly"],
+    ["了解！", "ryōkai!", "Got it! / Roger!", "In texts often shortened to りょ."],
+    ["よろしく！", "yoroshiku!", "Nice to meet you! / Counting on you!", "Casual form of よろしくお願いします."],
+    ["どうも", "dōmo", "Thanks / Hey", "A quick, all-purpose thanks or hello."],
+    ["乾杯！", "kanpai!", "Cheers!", "Wait until everyone has a drink before the first sip."],
+    ["お疲れ！", "otsukare!", "Good work! / Cheers!", "Said at the end of a long day or event. Polite form: お疲れ様です."],
+    ["じゃあね / またね", "jā ne / mata ne", "See ya / See you again"],
+    ["草", "kusa", "lol", "Online only. Literally “grass”: ｗｗｗ looks like grass."],
+  ],
+  "Feelings": [
+    ["お腹すいた", "onaka suita", "I'm hungry"],
+    ["眠い", "nemui", "I'm sleepy"],
+    ["疲れた", "tsukareta", "I'm beat / tired"],
+    ["楽しかった！", "tanoshikatta!", "That was fun!"],
+    ["最高！", "saikō!", "The best! / Awesome!"],
+    ["ドキドキ", "dokidoki", "Heart pounding / so nervous", "Excited or nervous, like before a big match."],
+    ["ぴえん", "pien", "Sad / teary (cute)", "Playful young slang, like the 🥺 emoji."],
+    ["エモい", "emoi", "Gives me feels / nostalgic", "Young slang from “emotional”."],
+  ],
+  "Gamer & con slang": [
+    ["推し", "oshi", "Your favorite (character, artist, idol)", "推しは誰？ = Who's your fave?"],
+    ["オタク", "otaku", "Big fan / geek", "Mostly neutral today, often used about yourself."],
+    ["沼", "numa", "A rabbit hole (hobby)", "Literally “swamp”. MTG沼にハマった = I fell deep into Magic."],
+    ["ガチ", "gachi", "Hardcore / for real", "ガチデッキ = a serious competitive deck."],
+    ["ネタ", "neta", "A joke / meme", "ネタデッキ = a fun or joke deck."],
+    ["神", "kami", "God-tier / amazing", "Literally “god”: 神引き = a miracle draw, 神ゲー = an amazing game."],
+    ["事故", "jiko", "A bad, unplayable hand", "Literally “accident”: 事故った = my draw went wrong."],
+    ["引きが強い", "hiki ga tsuyoi", "Lucky draws", "Said when someone keeps drawing exactly what they need."],
+    ["環境", "kankyō", "The meta", "Literally “environment”: 環境デッキ = a top meta deck."],
+    ["デッキを回す", "dekki o mawasu", "To playtest a deck"],
+    ["ドンマイ", "donmai", "Don't worry about it!", "From English “don't mind”. Kind thing to say when someone gets unlucky."],
+    ["コスプレ", "kosupure", "Cosplay"],
+  ],
+};
+
+GUIDES["Reactions"] = {
+  title: "When to use slang",
+  html: `
+<ul>
+  <li>This is <b>casual</b> Japanese: great with friends, other players at MagicCon, and people your age.</li>
+  <li>With shop and hotel staff, strangers and older people, stick to the polite phrases (with です and ます).</li>
+  <li>Not sure? A friendly <b>すごい！</b> or <b>いいね！</b> is always safe.</li>
+  <li>Words like <b>やばい</b> depend on tone and context. Watch how others use them.</li>
+</ul>`,
+};
