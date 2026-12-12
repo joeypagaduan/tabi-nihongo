@@ -10,6 +10,8 @@ const store = {
 };
 
 const ui = store.get("ui", { script: "hira", romaji: true, phraseCat: "Basics", signCat: "Doors & facilities", maskSigns: false });
+ui.mtgCat = ui.mtgCat || "MagicCon Tokyo";
+const guideOpen = {};
 const favs = new Set(store.get("favs", []));
 const stats = store.get("stats", {}); // id -> {c: correct, w: wrong}
 const saveUi = () => store.set("ui", ui);
@@ -66,6 +68,8 @@ const signItems = () => Object.entries(SIGNS).flatMap(([cat, list]) =>
   list.map(([ja, ro, en, note]) => ({ id: "s:" + ja, cat, ja, ro, en, note })));
 const ALL_PHRASES = phraseItems();
 const ALL_SIGNS = signItems();
+const ALL_MTG = Object.entries(MTG).flatMap(([cat, list]) =>
+  list.map(([ja, ro, en, note]) => ({ id: "m:" + ja, cat, ja, ro, en, note })));
 
 // ---------- Views ----------
 const view = $("#view");
@@ -168,10 +172,13 @@ function renderList({ title, sub, items, cats, catKey, sign, extraTools = "" }) 
     <input class="search" type="search" placeholder="Search English, romaji or Japanese…" value="${esc(q)}" id="search">
     <div class="chips">${cats.map((c) => `<button class="chip ${!q && c === cat ? "on" : ""}" data-cat="${esc(c)}">${esc(c)}</button>`).join("")}</div>
     ${extraTools}
+    ${!q && GUIDES[cat] ? guideHtml(cat) : ""}
     <div class="list">${shown.length ? shown.map((p) => phraseCard(p, { showCat: !!q || cat === "★ Saved", sign })).join("")
       : `<div class="empty-msg">${cat === "★ Saved" && !q ? "Tap ☆ on a phrase to save it here." : "Nothing found."}</div>`}</div>`;
 
   bindCards(items);
+  const g = view.querySelector("details.guide");
+  if (g) g.ontoggle = () => { guideOpen[cat] = g.open; };
   view.querySelectorAll("[data-cat]").forEach((b) => b.onclick = () => {
     ui[catKey] = b.dataset.cat; saveUi(); view.dataset.q = ""; route();
   });
@@ -182,11 +189,25 @@ function renderList({ title, sub, items, cats, catKey, sign, extraTools = "" }) 
   };
 }
 
+function guideHtml(cat) {
+  const g = GUIDES[cat];
+  const open = cat in guideOpen ? guideOpen[cat] : !!g.open;
+  return `<details class="guide" ${open ? "open" : ""}><summary>📖 ${esc(g.title)}</summary><div class="guide-body">${g.html}</div></details>`;
+}
+
 function renderPhrases() {
   renderList({
     title: "Phrases",
     sub: "Tap 🔊 to hear it, or ⤢ to show it full screen to staff.",
-    items: ALL_PHRASES, cats: ["★ Saved", ...Object.keys(PHRASES)], catKey: "phraseCat",
+    items: [...ALL_PHRASES, ...ALL_MTG], cats: ["★ Saved", ...Object.keys(PHRASES)], catKey: "phraseCat",
+  });
+}
+
+function renderMtg() {
+  renderList({
+    title: "MagicCon & Magic",
+    sub: "Getting to the con, playing and trading with Japanese players, and card terms.",
+    items: ALL_MTG, cats: Object.keys(MTG), catKey: "mtgCat",
   });
 }
 
@@ -214,6 +235,7 @@ const MODES = {
   hira: { name: "Hiragana", icon: "あ", desc: "Kana → sound", pool: () => kanaItems("hira"), kind: "kana" },
   kata: { name: "Katakana", icon: "ア", desc: "Kana → sound", pool: () => kanaItems("kata"), kind: "kana" },
   signs: { name: "Signs", icon: "出口", desc: "Kanji → meaning", pool: () => ALL_SIGNS, kind: "sign" },
+  mtg: { name: "Magic terms", icon: "飛行", desc: "Japanese → meaning", pool: () => ALL_MTG.filter((p) => p.cat === "Card terms"), kind: "sign" },
   phrases: { name: "Phrases", icon: "💬", desc: "English → Japanese", pool: () => ALL_PHRASES.filter((p) => p.cat !== "Numbers"), kind: "phrase" },
   listen: { name: "Listening", icon: "🔊", desc: "Hear it → meaning", pool: () => ALL_PHRASES, kind: "listen" },
 };
@@ -320,7 +342,7 @@ function renderCountdown() {
     el.innerHTML = `<button class="countdown">✈︎ ${label}</button>`;
   }
   el.firstChild.onclick = () => {
-    const v = prompt("Trip start date (YYYY-MM-DD):", date || "2027-05-01");
+    const v = prompt("Trip start date (YYYY-MM-DD):", date || "2027-05-13");
     if (v === null) return;
     if (/^\d{4}-\d{2}-\d{2}$/.test(v.trim())) store.set("tripDate", v.trim());
     else if (v.trim() === "") store.set("tripDate", null);
@@ -329,7 +351,7 @@ function renderCountdown() {
 }
 
 // ---------- Router ----------
-const ROUTES = { kana: renderKana, phrases: renderPhrases, signs: renderSigns, quiz: () => (quiz ? null : renderQuizHome()) };
+const ROUTES = { kana: renderKana, phrases: renderPhrases, signs: renderSigns, mtg: renderMtg, quiz: () => (quiz ? null : renderQuizHome()) };
 
 function route() {
   const tab = (location.hash.slice(1) || "kana");
@@ -351,5 +373,10 @@ renderCountdown();
 route();
 
 if ("serviceWorker" in navigator) {
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (hadController && !reloaded) { reloaded = true; location.reload(); } // pick up a new version
+  });
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 }

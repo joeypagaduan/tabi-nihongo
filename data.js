@@ -69,13 +69,37 @@ const PHRASES = {
     ["肉なしでお願いします", "niku nashi de onegai shimasu", "Without meat, please"],
     ["アレルギーがあります", "arerugī ga arimasu", "I have an allergy", "Put the food first: ピーナッツ (peanuts) アレルギーがあります."],
     ["店内で / 持ち帰りで", "tennai de / mochikaeri de", "Eat in / To go"],
+    ["いらっしゃいませ！", "irasshaimase!", "Welcome! (you'll hear this)", "Shouted by staff when you walk in. You don't need to reply; a nod is fine."],
+    ["何名様ですか？", "nanmei-sama desu ka?", "How many people? (you'll hear this)", "Hold up fingers and say 二人です, etc."],
+    ["予約していません", "yoyaku shiteimasen", "I don't have a reservation"],
+    ["どのくらい待ちますか？", "dono kurai machimasu ka?", "How long is the wait?"],
+    ["注文お願いします", "chūmon onegai shimasu", "I'd like to order"],
+    ["大盛りでお願いします", "ōmori de onegai shimasu", "Large portion, please", "Often free or cheap at ramen and rice-bowl shops."],
+    ["おかわりください", "okawari kudasai", "A refill / another one, please"],
+    ["辛くしないでください", "karaku shinaide kudasai", "Not spicy, please"],
+    ["取り皿をください", "torizara o kudasai", "Small plates for sharing, please"],
+    ["別々でお願いします", "betsubetsu de onegai shimasu", "Separate checks, please", "一緒で (issho de) = all together."],
+    ["現金だけですか？", "genkin dake desu ka?", "Is it cash only?"],
+  ],
+  "Trains & subway": [
+    ["＿線はどこですか？", "___ sen wa doko desu ka?", "Where is the ___ line?", "e.g. 銀座線 (Ginza-sen), 京葉線 (Keiyō-sen)."],
+    ["この電車は＿に止まりますか？", "kono densha wa ___ ni tomarimasu ka?", "Does this train stop at ___?", "Important for express trains, which skip stations."],
+    ["この電車は＿に行きますか？", "kono densha wa ___ ni ikimasu ka?", "Does this train go to ___?"],
+    ["何番線ですか？", "nanbansen desu ka?", "Which platform?"],
+    ["乗り換えはどこですか？", "norikae wa doko desu ka?", "Where do I transfer?"],
+    ["何番出口ですか？", "nanban deguchi desu ka?", "Which exit number?"],
+    ["切符はどこで買えますか？", "kippu wa doko de kaemasu ka?", "Where can I buy a ticket?"],
+    ["チャージはどこでできますか？", "chāji wa doko de dekimasu ka?", "Where can I top up my card?"],
+    ["カードが通りません", "kādo ga tōrimasen", "My card won't work (at the gate)", "Usually means low balance. Use the 精算機 (fare adjustment machine) by the gate."],
+    ["降ります！", "orimasu!", "I'm getting off!", "Say it politely on a packed train while you squeeze toward the door."],
+    ["終電は何時ですか？", "shūden wa nanji desu ka?", "When is the last train?"],
+    ["次は＿です", "tsugi wa ___ desu", "Next stop is ___ (you'll hear this)", "Every announcement starts with 次は (tsugi wa)."],
+    ["ドアが閉まります", "doa ga shimarimasu", "The doors are closing (you'll hear this)"],
   ],
   "Getting around": [
     ["＿はどこですか？", "___ wa doko desu ka?", "Where is ___?"],
     ["トイレはどこですか？", "toire wa doko desu ka?", "Where is the toilet?"],
     ["駅はどこですか？", "eki wa doko desu ka?", "Where is the station?"],
-    ["この電車は＿に行きますか？", "kono densha wa ___ ni ikimasu ka?", "Does this train go to ___?"],
-    ["何番線ですか？", "nanbansen desu ka?", "Which platform?"],
     ["＿までお願いします", "___ made onegai shimasu", "To ___, please", "For taxis. Showing the address on your phone works well too."],
     ["ここで止めてください", "koko de tomete kudasai", "Please stop here"],
     ["道に迷いました", "michi ni mayoimashita", "I'm lost"],
@@ -160,6 +184,10 @@ const SIGNS = {
     ["自由席", "jiyūseki", "Non-reserved seats"],
     ["優先席", "yūsenseki", "Priority seats", "For elderly, pregnant or disabled passengers."],
     ["女性専用車", "josei sen'yōsha", "Women-only car", "Usually during rush hour."],
+    ["精算機", "seisanki", "Fare adjustment machine", "Next to the gates. Use it if your card or ticket doesn't cover the fare."],
+    ["チャージ", "chāji", "Top up (IC card)", "Station machines usually take cash only."],
+    ["始発 / 終電", "shihatsu / shūden", "First train / Last train"],
+    ["◯◯方面", "hōmen", "Bound for ◯◯", "Platform signs show the direction, e.g. 蘇我方面 = toward Soga."],
     ["東 / 西 / 南 / 北", "higashi / nishi / minami / kita", "East / West / South / North", "Station exits: 東口 (east exit), 北口 (north exit)."],
     ["口", "guchi / kuchi", "Exit / opening", "Means 'mouth'. Used for exits: 西口 = west exit."],
   ],
@@ -169,6 +197,8 @@ const SIGNS = {
     ["定休日", "teikyūbi", "Regular closing day"],
     ["営業時間", "eigyō jikan", "Business hours"],
     ["券売機", "kenbaiki", "Ticket machine", "At many ramen shops you buy a meal ticket here first, then give it to the staff."],
+    ["食券", "shokken", "Meal ticket", "Bought from the 券売機. Hand it to staff or leave it on the counter."],
+    ["呼出", "yobidashi", "Call button", "On restaurant tables. Press it to call the staff."],
     ["現金のみ", "genkin nomi", "Cash only"],
     ["税込", "zeikomi", "Tax included"],
     ["税抜", "zeinuki", "Tax not included", "Expect 10% more at the register (8% for takeout food)."],
@@ -206,4 +236,167 @@ const SIGNS = {
     ["辛い", "karai", "Spicy"],
     ["大 / 中 / 小", "dai / chū / shō", "Large / Medium / Small", "Portion sizes, e.g. 大盛り (ōmori) = large serving."],
   ],
+};
+
+// MagicCon / Magic: The Gathering. Same format as phrases: [japanese, romaji, english, note?]
+const MTG = {
+  "MagicCon Tokyo": [
+    ["幕張メッセ", "makuhari messe", "Makuhari Messe (the venue)"],
+    ["海浜幕張駅", "kaihin-makuhari eki", "Kaihin-Makuhari Station", "Closest station, about a 5-minute walk to the venue."],
+    ["京葉線", "keiyō-sen", "JR Keiyō Line", "The train line from Tokyo Station to Kaihin-Makuhari."],
+    ["幕張メッセはどこですか？", "makuhari messe wa doko desu ka?", "Where is Makuhari Messe?"],
+    ["海浜幕張に行きたいです", "kaihin-makuhari ni ikitai desu", "I want to go to Kaihin-Makuhari"],
+    ["最後尾", "saikōbi", "End of the line", "Staff hold up signs saying this. Lines for promos and merch can be long."],
+    ["列の最後尾はどこですか？", "retsu no saikōbi wa doko desu ka?", "Where's the end of the line?"],
+    ["これは何の列ですか？", "kore wa nan no retsu desu ka?", "What is this line for?"],
+    ["バッジの受け取りはどこですか？", "bajji no uketori wa doko desu ka?", "Where is badge pickup?"],
+    ["サインをお願いできますか？", "sain o onegai dekimasu ka?", "Could I get your autograph?", "For artists and Pro Tour players."],
+    ["写真を撮ってもいいですか？", "shashin o totte mo ii desu ka?", "May I take a photo?", "Always ask cosplayers first."],
+    ["一緒に写真を撮ってもいいですか？", "issho ni shashin o totte mo ii desu ka?", "Can I take a photo with you?"],
+    ["アメリカから来ました", "amerika kara kimashita", "I came from the US", "Swap in your country: イギリス (UK), カナダ (Canada), オーストラリア (Australia)."],
+    ["荷物を預けられる場所はありますか？", "nimotsu o azukerareru basho wa arimasu ka?", "Is there somewhere to leave my bag?"],
+  ],
+  "At the table": [
+    ["対戦しませんか？", "taisen shimasen ka?", "Want to play a match?"],
+    ["統率者戦をしませんか？", "tōsotsusha-sen o shimasen ka?", "Want to play Commander?", "Many players also just say コマンダー."],
+    ["フォーマットは何ですか？", "fōmatto wa nan desu ka?", "What format?"],
+    ["よろしくお願いします", "yoroshiku onegai shimasu", "Have a good game (said before a match)", "Japanese players always say this and bow slightly. Say it back!"],
+    ["ありがとうございました", "arigatō gozaimashita", "Thank you for the game (said after)", "Said instead of “GG”, win or lose."],
+    ["じゃんけんで決めましょう", "janken de kimemashō", "Let's decide with rock-paper-scissors", "Often used instead of a die roll to decide who goes first. じゃんけん、ぽん！"],
+    ["先攻 / 後攻", "senkō / kōkō", "Play first / Draw first"],
+    ["先攻でお願いします", "senkō de onegai shimasu", "I'll play first"],
+    ["キープします / マリガンします", "kīpu shimasu / marigan shimasu", "I'll keep / I'll mulligan"],
+    ["カットお願いします", "katto onegai shimasu", "Please cut (my deck)", "You offer your shuffled deck to your opponent."],
+    ["どうぞ", "dōzo", "Go ahead", "Passing priority, letting them continue."],
+    ["対応ありますか？", "taiō arimasu ka?", "Any responses?"],
+    ["通ります / 通します", "tōrimasu / tōshimasu", "It resolves / I'll let it resolve"],
+    ["アタックします", "atakku shimasu", "I'm attacking"],
+    ["ノーブロックです", "nō burokku desu", "No blocks"],
+    ["ターンエンドです", "tān endo desu", "End of turn", "Pronounced like the English. Also just エンド."],
+    ["ライフは何点ですか？", "raifu wa nanten desu ka?", "What's your life total?"],
+    ["手札は何枚ですか？", "tefuda wa nanmai desu ka?", "How many cards in hand?"],
+    ["このカードを見てもいいですか？", "kono kādo o mite mo ii desu ka?", "May I read this card?"],
+    ["ジャッジお願いします！", "jajji onegai shimasu!", "Judge, please!", "Raise your hand and call out. Judges at a big event will usually speak English."],
+    ["投了します", "tōryō shimasu", "I concede"],
+  ],
+  "Card terms": [
+    ["クリーチャー", "kurīchā", "Creature"],
+    ["インスタント / ソーサリー", "insutanto / sōsarī", "Instant / Sorcery"],
+    ["エンチャント / アーティファクト", "enchanto / ātifakuto", "Enchantment / Artifact"],
+    ["プレインズウォーカー", "pureinzuwōkā", "Planeswalker"],
+    ["土地", "tochi", "Land", "基本土地 (kihon tochi) = basic land."],
+    ["呪文", "jumon", "Spell"],
+    ["能力", "nōryoku", "Ability"],
+    ["対象", "taishō", "Target"],
+    ["手札", "tefuda", "Hand"],
+    ["墓地", "bochi", "Graveyard"],
+    ["戦場", "senjō", "Battlefield"],
+    ["追放", "tsuihō", "Exile"],
+    ["ライブラリー", "raiburarī", "Library (deck)"],
+    ["打ち消す", "uchikesu", "Counter (a spell)"],
+    ["破壊する", "hakai suru", "Destroy"],
+    ["生け贄に捧げる", "ikenie ni sasageru", "Sacrifice"],
+    ["統率者", "tōsotsusha", "Commander"],
+    ["飛行", "hikō", "Flying"],
+    ["速攻", "sokkō", "Haste"],
+    ["接死", "sesshi", "Deathtouch"],
+    ["絆魂", "hankon", "Lifelink"],
+    ["警戒", "keikai", "Vigilance"],
+    ["先制攻撃", "sensei kōgeki", "First strike"],
+    ["瞬速", "shunsoku", "Flash"],
+    ["到達", "tōtatsu", "Reach"],
+    ["呪禁", "jukin", "Hexproof"],
+    ["破壊不能", "hakai funō", "Indestructible"],
+    ["威迫", "ihaku", "Menace"],
+    ["トランプル", "toranpuru", "Trample"],
+    ["白 / 青 / 黒 / 赤 / 緑", "shiro / ao / kuro / aka / midori", "White / Blue / Black / Red / Green"],
+    ["無色 / 多色", "mushoku / tashoku", "Colorless / Multicolor"],
+    ["神話レア", "shinwa rea", "Mythic rare"],
+  ],
+  "Trading & shops": [
+    ["トレードしませんか？", "torēdo shimasen ka?", "Want to trade?"],
+    ["バインダーを見てもいいですか？", "baindā o mite mo ii desu ka?", "May I look through your binder?"],
+    ["このカードを探しています", "kono kādo o sagashite imasu", "I'm looking for this card", "Show the card on your phone."],
+    ["英語版 / 日本語版", "eigo-ban / nihongo-ban", "English version / Japanese version", "Japanese-language foils and Japan-only alternate art are great souvenirs."],
+    ["英語版はありますか？", "eigo-ban wa arimasu ka?", "Do you have the English version?"],
+    ["フォイル", "foiru", "Foil", "Shops often just write “Foil”."],
+    ["状態はどうですか？", "jōtai wa dō desu ka?", "What condition is it in?"],
+    ["シングル", "shinguru", "Singles", "Individual cards for sale."],
+    ["買取", "kaitori", "We buy (buylist)", "The price the shop pays YOU. 販売 (hanbai) = selling price."],
+    ["美品 / 傷あり", "bihin / kizu ari", "Near mint / Damaged"],
+    ["在庫切れ", "zaiko-gire", "Out of stock"],
+    ["枚", "mai", "Counter for cards", "一枚 (ichimai) = 1 card, 四枚 (yonmai) = a playset."],
+    ["四枚ください", "yonmai kudasai", "Four of these, please"],
+    ["ストレージ", "sutorēji", "Bulk bin", "Boxes of cheap cards to dig through."],
+  ],
+};
+
+// Short guides shown above a category's list. Plain HTML.
+const GUIDES = {
+  "MagicCon Tokyo": {
+    title: "MagicCon: Tokyo, May 14–16, 2027",
+    open: true,
+    html: `
+<p><b>Where:</b> 幕張メッセ Makuhari Messe, Chiba (just east of Tokyo). Station: <b>海浜幕張 Kaihin-Makuhari</b> on the <b>JR 京葉線 Keiyō Line</b>, about a 5-minute walk.</p>
+<p><b>Getting there from Tokyo Station:</b> about 30–40 min. The Keiyō Line platforms are a long underground walk (10–15 min) from the rest of Tokyo Station. Follow the red 京葉線 signs and leave extra time. Check that 海浜幕張 is on the train's list of stops.</p>
+<p><b>Hours</b> (announced Dec 2026, may change):</p>
+<ul>
+  <li>Fri 5/14: 10:00–22:00 (exhibit hall until 19:00)</li>
+  <li>Sat 5/15: 9:00–22:00 (exhibit hall until 19:00)</li>
+  <li>Sun 5/16: 9:00–18:00</li>
+</ul>
+<p><b>Badge pickup</b> is at the venue only, starting Thu 5/13 12:00–18:00 (based on fan reports of the FAQ). Bring <b>photo ID</b> and your <b>confirmation email</b>. Picking up on Thursday skips the Friday-morning line.</p>
+<p><b>What's there:</b> a Pro Tour on site, free play areas and the Command Zone (included with any badge), artists, Mana Stage panels and the official show store. The show store has a Japanese-language <i>Bloom Tender</i> promo, and badges include a <i>Farseek</i> promo.</p>
+<p><b>Tips:</b> Hotels near Kaihin-Makuhari fill up fast. Grab onigiri from a コンビニ (convenience store) before lines get long. If you play late, check the time of the last train back to Tokyo.</p>
+<p class="src">Always check the <a href="https://magic.wizards.com/en/news/announcements/magiccon-tokyo-where-titans-gather" target="_blank" rel="noopener">official announcement</a> for updates.</p>`,
+  },
+  "At the table": {
+    title: "Playing with Japanese players",
+    html: `
+<p>Most players know game terms in English katakana (アタック, ブロック, ターンエンド), so you can get far with gestures and these phrases.</p>
+<ul>
+  <li>Start with a slight bow and <b>よろしくお願いします</b>. End with <b>ありがとうございました</b>, win or lose.</li>
+  <li>Keep your play area tidy and announce actions clearly. Tap cards deliberately.</li>
+  <li>Card text is in Japanese! Ask <b>このカードを見てもいいですか？</b>, then use your phone camera's translate or search the card name.</li>
+</ul>`,
+  },
+  "Trading & shops": {
+    title: "Buying cards in Japan",
+    html: `
+<ul>
+  <li>Akihabara and other areas of Tokyo have many card shops, with singles in glass cases and binders.</li>
+  <li><b>買取</b> is what the shop pays you; <b>販売</b> is what you pay. Don't mix them up when reading price lists!</li>
+  <li>Japanese-language cards (especially foils and Japan-only alternate art) are popular collectibles.</li>
+  <li>Prices usually include tax. Bring your passport: purchases over about ¥5,000 in one shop may qualify for tax-free.</li>
+  <li>Smaller shops may be cash only (現金のみ).</li>
+</ul>`,
+  },
+  "Trains & subway": {
+    title: "How the trains work",
+    html: `
+<ul>
+  <li><b>Get an IC card</b> (Suica or PASMO). On iPhone, add Suica in Apple Wallet. Otherwise buy one from a station ticket machine. It works on all trains, subways, buses, and most convenience stores.</li>
+  <li>Tap in and out at the gates. Top up (<b>チャージ</b>) at station machines, usually with cash.</li>
+  <li>Tokyo has two subway companies, <b>Tokyo Metro</b> and <b>Toei</b>. The same card works on both.</li>
+  <li>Each station has a code: line letter plus number (e.g. Ginza Line <b>G09</b>). Easier than reading kanji!</li>
+  <li><b>Check your exit</b> (A1, B3…) before leaving the platform. Big stations have dozens.</li>
+  <li>Google Maps gives you the platform, the train and often the best car to board.</li>
+  <li>Etiquette: line up at the floor markings, let people off first, no phone calls, and wear your backpack on your front on crowded trains.</li>
+  <li>Rush hour is roughly 7:30–9:30 and 17:30–19:30. Last trains run around midnight.</li>
+</ul>`,
+  },
+  "Restaurant": {
+    title: "Restaurant basics",
+    html: `
+<ul>
+  <li><b>No tipping</b>, ever. It can confuse staff.</li>
+  <li>To call staff, raise your hand and say <b>すみません！</b> or press the table's call button (<b>呼出</b>).</li>
+  <li>Many places let you order on a tablet or by QR code, often with an English option.</li>
+  <li>At ramen and set-meal shops, buy a <b>食券</b> (meal ticket) from the machine by the door first.</li>
+  <li>At izakaya (pubs), a small appetizer called <b>お通し</b> (otōshi) arrives unordered. It's a normal cover charge (about ¥300–600).</li>
+  <li>Water or tea is free. Use the wet towel (おしぼり) on your hands.</li>
+  <li>Pay at the register by the exit and put cash on the little tray.</li>
+  <li>Don't stand chopsticks upright in rice or pass food chopstick to chopstick.</li>
+</ul>`,
+  },
 };
