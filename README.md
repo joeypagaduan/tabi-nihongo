@@ -14,7 +14,7 @@ A small, offline-friendly web app for learning enough Japanese for a trip: readi
 - **Learn:** reference for Kana, Phrases (with how-it-works guides for trains and restaurants), Words, Signs, and MagicCon.
 - **Saved:** starred items, with a full-screen "show to staff" mode.
 - **Title screen** with the app name, “Travel Japanese”, developer credit and version.
-- **Settings** (gear, top right): Display (theme, accent color, text size, romaji, kana readings, daily goal, speech speed, auto-play, title screen), Profile, About (version history) and Share (share link, copy link, QR code).
+- **Settings** (gear, top right): Display (theme, accent color incl. custom picker, gradient themes, text size, romaji, kana readings, daily goal, trip countdown, speech speed, auto-play), Profile, About (version history) and Share (share link, copy link, QR code).
 - **Slang:** 42 friendly, casual expressions (reactions, chatting, feelings, gamer & con slang) with Practice decks.
 - **Flight countdown:** set departure date, time and time zone; Home shows days left or a live timer (days + h:m:s, or total h:m:s).
 - **Profile photos:** add, crop and sync a photo per person (Settings → Profile).

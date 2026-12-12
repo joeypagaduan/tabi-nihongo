@@ -275,7 +275,8 @@
     ok ? st.c++ : st.w++;
     pstore.set("stats", stats);
     const day = dayKey();
-    activity[day] = (activity[day] || 0) + 1;
+    const before = activity[day] || 0;
+    activity[day] = before + 1;
     pstore.set("activity", activity);
     // Missed items come back at the end, as an easier question.
     if (!ok && s.retries < MAX_RETRIES) {
@@ -287,6 +288,8 @@
     navigator.vibrate?.(ok ? 12 : [40, 60, 40]);
     if (settings.autoplay && (q.type !== "listen" || !ok)) speakItem(it);
     renderSession(s.id);
+    if (ok) Celebrate.burstFrom(document.querySelector(".opt.right") || document.querySelector(".pfoot .fbhead .i"));
+    if (before < settings.dailyGoal && before + 1 >= settings.dailyGoal) setTimeout(Celebrate.celebrateGoal, ok ? 250 : 0);
   }
 
   function exitSession(s) {

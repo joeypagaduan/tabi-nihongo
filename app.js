@@ -70,25 +70,57 @@ const APP_URL = "https://joeypagaduan.github.io/tabi-nihongo/";
 const DEFAULT_SETTINGS = {
   countdownLive: true, countdownStyle: "dhms",
   theme: "system", accent: "red", textSize: "md", romaji: true, kanaHints: true,
-  dailyGoal: 20, speechRate: "normal", autoplay: true, splash: true,
+  dailyGoal: 20, speechRate: "normal", autoplay: true,
+  customAccent: { h: 200, l: 42 }, gradient: "off", gradTo: { h: 35, l: 48 },
 };
 const ACCENTS = { red: ["Hinomaru red", "#c8102e"], indigo: ["Indigo", "#4f46e5"], teal: ["Teal", "#0f8b8d"], purple: ["Wisteria", "#7c3aed"], sumi: ["Sumi ink", "#3f3f46"] };
 const TEXT_SIZES = { sm: "15px", md: "16px", lg: "18px", xl: "20px" };
 const SPEECH_RATES = { slow: 0.65, normal: 0.85, fast: 1 };
 const settings = Object.assign({}, DEFAULT_SETTINGS, ui.romaji === false ? { romaji: false } : {}, pstore.get("settings", {}));
 
+// Gradient themes: [name, start, end]. "custom" runs from the accent color to a color of your choosing.
+const GRADIENTS = {
+  sunset: ["Sunset", "#e11d48", "#f59e0b"],
+  sakura: ["Sakura", "#be185d", "#f472b6"],
+  ocean: ["Ocean", "#0369a1", "#6366f1"],
+  matcha: ["Matcha", "#166534", "#65a30d"],
+  twilight: ["Twilight", "#6d28d9", "#db2777"],
+  fuji: ["Mt. Fuji", "#1e3a8a", "#0891b2"],
+};
+// Custom colors are hue + shade, kept dark enough for white text to stay readable.
+const hsl = (c) => `hsl(${Math.round(c?.h ?? 200)} 80% ${Math.min(56, Math.max(22, c?.l ?? 42))}%)`;
+function themeVars() {
+  const v = {};
+  const custom = settings.accent === "custom";
+  if (custom) {
+    const c = hsl(settings.customAccent);
+    Object.assign(v, { "--accent": c, "--accent-hi": `color-mix(in srgb, ${c} 82%, white)`,
+      "--accent-dark": `color-mix(in srgb, ${c} 62%, black)`, "--accent-light": `color-mix(in srgb, ${c} 62%, white)` });
+  }
+  const g = settings.gradient;
+  if (g === "custom" || GRADIENTS[g]) {
+    const [a, b] = g === "custom" ? ["var(--accent)", hsl(settings.gradTo)] : GRADIENTS[g].slice(1);
+    Object.assign(v, { "--grad": `linear-gradient(135deg, ${a}, ${b})`, "--grad-bar": `linear-gradient(90deg, ${a}, ${b})`,
+      "--btn-bg": `linear-gradient(135deg, ${a}, ${b})` });
+  }
+  return v;
+}
+const THEME_VARS = ["--accent", "--accent-hi", "--accent-dark", "--accent-light", "--grad", "--grad-bar", "--btn-bg"];
+
 function applySettings() {
   const root = document.documentElement;
   if (settings.theme === "light" || settings.theme === "dark") root.dataset.theme = settings.theme;
   else delete root.dataset.theme;
-  root.dataset.accent = ACCENTS[settings.accent] ? settings.accent : "red";
+  root.dataset.accent = ACCENTS[settings.accent] || settings.accent === "custom" ? settings.accent : "red";
+  const vars = themeVars();
+  for (const k of THEME_VARS) vars[k] ? root.style.setProperty(k, vars[k]) : root.style.removeProperty(k);
   root.style.fontSize = TEXT_SIZES[settings.textSize] || "16px";
   document.body.classList.toggle("no-romaji", !settings.romaji);
   document.body.classList.toggle("no-kana", !settings.kanaHints);
   const dark = settings.theme === "dark" || (settings.theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
   $("#themeColor")?.setAttribute("content", dark ? "#121214" : "#f6f4f1");
   // Read by the inline script in index.html before first paint.
-  store.set("boot", { theme: settings.theme, accent: settings.accent, fontSize: TEXT_SIZES[settings.textSize], splash: settings.splash });
+  store.set("boot", { theme: settings.theme, accent: settings.accent, fontSize: TEXT_SIZES[settings.textSize], vars });
 }
 function saveSettings() { pstore.set("settings", { ...settings }); applySettings(); }
 
@@ -280,6 +312,93 @@ function greeting() {
 // ---------- Flight departure & countdown ----------
 // Stored per profile (synced) as { date: "YYYY-MM-DD", time: "HH:MM", tz: IANA zone }.
 // The plain tripDate key is kept in step for older app versions.
+// ---------- Colorful illustrations (hero stats, celebrations) ----------
+const ART = {
+  fire: `<svg class="flame-ic" viewBox="0 0 32 32" aria-hidden="true">
+    <defs><linearGradient id="fireOut" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#dc2626"/><stop offset=".6" stop-color="#f97316"/><stop offset="1" stop-color="#fb923c"/></linearGradient>
+    <linearGradient id="fireIn" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#f59e0b"/><stop offset="1" stop-color="#fde047"/></linearGradient></defs>
+    <path fill="url(#fireOut)" d="M16 30c-6.1 0-10-4.2-10-9.6 0-4.4 2.6-7.4 5-10.1.6 2 1.7 3.4 3 4.1-.4-4.6 1.4-9.3 5.3-12.4-.2 3.9 1.5 6.3 3.6 8.8 2 2.4 3.1 5 3.1 8.4C26 25.4 22.1 30 16 30z"/>
+    <path fill="url(#fireIn)" d="M16 29c-3.4 0-5.6-2.3-5.6-5.3 0-2.6 1.6-4.4 3.2-6 .3 1.2.9 2 1.8 2.5-.1-2.7 1-5 3-6.8.1 2.3 1.1 3.6 2.1 5 1 1.3 1.6 2.8 1.6 4.6 0 3.6-2.6 6-6.1 6z"/>
+    <path fill="#fff7d6" d="M16 28.6c-1.6 0-2.6-1.1-2.6-2.5 0-1.3.8-2.2 1.6-3 .2.6.5 1 .9 1.2 0-1.3.6-2.4 1.6-3.2.1 1.1.5 1.7 1 2.4.5.6.8 1.3.8 2.2 0 1.7-1.4 2.9-3.3 2.9z"/>
+  </svg>`,
+  check: `<svg viewBox="0 0 32 32" aria-hidden="true">
+    <defs><linearGradient id="chk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f43f5e"/><stop offset="1" stop-color="#b91c1c"/></linearGradient></defs>
+    <path d="M5.5 17.2c1.6-1.3 3.2-1.4 4.6-.2l3.4 3.2C17.4 13.6 21.6 8.6 26.8 4.8c1-.7 2.4.4 1.8 1.5-3.9 6.4-8 12.9-12.4 20.2-.9 1.5-3 1.6-4 .2l-6.8-7.6c-.5-.6-.5-1.4.1-1.9z" fill="url(#chk)"/>
+    <path d="M7.6 17.6c.9-.4 1.6-.2 2.3.4" stroke="#fff" stroke-opacity=".6" stroke-width="1.2" stroke-linecap="round" fill="none"/>
+  </svg>`,
+  target: `<svg viewBox="0 0 32 32" aria-hidden="true">
+    <circle cx="14" cy="18" r="12" fill="#dc2626"/><circle cx="14" cy="18" r="9" fill="#fff"/><circle cx="14" cy="18" r="6" fill="#dc2626"/>
+    <circle cx="14" cy="18" r="3" fill="#fff"/><circle cx="14" cy="18" r="1.5" fill="#dc2626"/>
+    <path d="M14 18 27 5" stroke="#3f3f46" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M27 5l-.6-3.2 2.4 2.4zm0 0 3.2.6-2.4-2.4z" fill="#f59e0b" stroke="#f59e0b" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M24.6 4.6l2.6 2.6M26 3.4l2.6 2.6" stroke="#f59e0b" stroke-width="1.6" stroke-linecap="round"/>
+  </svg>`,
+};
+
+// ---------- Celebrations ----------
+const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const PARTY = ["#ef4444", "#f59e0b", "#fde047", "#22c55e", "#3b82f6", "#a855f7", "#ec4899"];
+// A quick burst of sparks from a point on screen (used for each correct answer).
+function burst(x, y, n = 16) {
+  if (reducedMotion()) return;
+  const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#c8102e";
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + Math.random() * .4, d = 46 + Math.random() * 46;
+    const el = document.createElement("i");
+    el.className = "spark" + (i % 3 === 0 ? " star" : "");
+    el.style.cssText = `left:${x}px;top:${y}px;--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d}px;--r:${Math.random() * 360}deg;--c:${i % 4 === 0 ? accent : PARTY[i % PARTY.length]}`;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 800);
+  }
+}
+function burstFrom(el) {
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  burst(r.left + r.width / 2, r.top + r.height / 2);
+}
+// Full-screen confetti (used when the daily goal is met).
+function confetti(ms = 2600) {
+  if (reducedMotion()) return;
+  document.getElementById("confetti")?.remove();
+  const c = document.createElement("canvas");
+  c.id = "confetti";
+  document.body.appendChild(c);
+  const dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight;
+  c.width = W * dpr; c.height = H * dpr;
+  const ctx = c.getContext("2d"); ctx.scale(dpr, dpr);
+  const parts = Array.from({ length: 140 }, (_, i) => ({
+    x: W / 2 + (Math.random() - .5) * 80, y: H * .42,
+    vx: (Math.random() - .5) * 15, vy: -Math.random() * 15 - 5,
+    w: 6 + Math.random() * 6, h: 8 + Math.random() * 8, r: Math.random() * 6, vr: (Math.random() - .5) * .4,
+    c: PARTY[i % PARTY.length],
+  }));
+  const start = performance.now();
+  const frame = (t) => {
+    const el = t - start;
+    ctx.clearRect(0, 0, W, H);
+    ctx.globalAlpha = el > ms - 600 ? Math.max(0, (ms - el) / 600) : 1;
+    for (const p of parts) {
+      p.vy += .32; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.r * 1.7))); ctx.restore();
+    }
+    if (el < ms) requestAnimationFrame(frame); else c.remove();
+  };
+  requestAnimationFrame(frame);
+}
+function celebrateGoal() {
+  confetti();
+  document.querySelector(".goalbanner")?.remove();
+  const b = document.createElement("div");
+  b.className = "goalbanner";
+  b.setAttribute("role", "status");
+  b.innerHTML = `<div class="gb-ic">${ART.target}</div><b>Daily goal met!</b><span class="jp">目標達成！</span><small>${settings.dailyGoal} answers today. Nice work.</small>`;
+  document.body.appendChild(b);
+  setTimeout(() => b.remove(), 2900);
+  navigator.vibrate?.([30, 40, 30, 40, 60]);
+}
+window.Celebrate = { burst, burstFrom, confetti, celebrateGoal };
+
 const DEVICE_TZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch { return "UTC"; } })();
 const COMMON_TZ = [
   ["Pacific/Honolulu", "Hawaii"], ["America/Anchorage", "Alaska"], ["America/Los_Angeles", "Pacific (Los Angeles, Seattle)"],
@@ -466,9 +585,9 @@ function renderHome() {
       </div>
       ${cd !== null ? `<button class="countdown ${settings.countdownStyle}" id="countdown" data-home="trip" aria-label="Time until your flight. Tap to edit.">${cd}</button>` : ""}
       <div class="hero-stats">
-        <div>${icon("flame")}<b>${st}</b> day streak</div>
-        <div>${icon("check")}<b>${known}</b> known</div>
-        <div>${icon("practice")}<b>${today >= settings.dailyGoal ? "Goal met!" : settings.dailyGoal - today}</b>${today >= settings.dailyGoal ? "" : " to goal"}</div>
+        <div><span class="sic">${ART.fire}</span><b>${st}</b> day streak</div>
+        <div><span class="sic">${ART.check}</span><b>${known}</b> known</div>
+        <div class="${today >= settings.dailyGoal ? "met" : ""}"><span class="sic">${ART.target}</span><b>${today >= settings.dailyGoal ? "Goal met!" : settings.dailyGoal - today}</b>${today >= settings.dailyGoal ? "" : " to goal"}</div>
       </div>
     </section>
 
@@ -833,13 +952,30 @@ const swOpt = (key, label) => `<label class="switch"><input type="checkbox" data
 const srow = (label, desc, control, stack = false) =>
   `<div class="srow ${stack ? "stack" : ""}"><div class="slabel"><b>${label}</b>${desc ? `<small>${desc}</small>` : ""}</div>${control}</div>`;
 
+function colorPicker(key, label) {
+  const c = settings[key] || DEFAULT_SETTINGS[key];
+  return `<div class="picker" data-picker="${key}" style="--h:${c.h}">
+    <div class="chosen" style="--c:${hsl(c)}"><i></i>${esc(label)}</div>
+    <label>Color<input type="range" class="hue" min="0" max="360" step="1" value="${c.h}" data-hsl="${key}:h" aria-label="${esc(label)}: hue" style="--thumb:${hsl({ h: c.h, l: 45 })}"></label>
+    <label>Shade<input type="range" class="shade" min="22" max="56" step="1" value="${c.l}" data-hsl="${key}:l" aria-label="${esc(label)}: shade" style="--thumb:${hsl(c)}"></label>
+  </div>`;
+}
+
 function settingsDisplay(body) {
   body.innerHTML = `
     <h3 class="sec">Appearance</h3>
     <div class="spanel">
       ${srow("Theme", "", segOpt("theme", [["system", "Auto"], ["light", "Light"], ["dark", "Dark"]]), true)}
-      ${srow("Accent color", esc(ACCENTS[settings.accent]?.[0] || ""), `<div class="swatches">${Object.entries(ACCENTS).map(([k, [name, c]]) =>
-        `<button class="swatch ${settings.accent === k ? "on" : ""}" data-key="accent" data-val="${k}" style="--c:${c}" aria-label="${name}" title="${name}"></button>`).join("")}</div>`, true)}
+      ${srow("Accent color", settings.accent === "custom" ? "Your color" : esc(ACCENTS[settings.accent]?.[0] || ""), `<div class="swatches">${Object.entries(ACCENTS).map(([k, [name, c]]) =>
+        `<button class="swatch ${settings.accent === k ? "on" : ""}" data-key="accent" data-val="${k}" style="--c:${c}" aria-label="${name}" title="${name}"></button>`).join("")}
+        <button class="swatch rainbow ${settings.accent === "custom" ? "on" : ""}" data-key="accent" data-val="custom" aria-label="Pick your own color" title="Pick your own color"></button></div>
+        ${settings.accent === "custom" ? colorPicker("customAccent", "Your color") : ""}`, true)}
+      ${srow("Gradient", settings.gradient === "custom" ? "Your accent color into a second color" : GRADIENTS[settings.gradient] ? GRADIENTS[settings.gradient][0] : "Off: solid accent color", `<div class="swatches">
+        <button class="swatch off ${!GRADIENTS[settings.gradient] && settings.gradient !== "custom" ? "on" : ""}" data-key="gradient" data-val="off" aria-label="No gradient" title="No gradient" style="--c:var(--muted)"></button>
+        ${Object.entries(GRADIENTS).map(([k, [name, a, b]]) => `<button class="swatch grad ${settings.gradient === k ? "on" : ""}" data-key="gradient" data-val="${k}" style="--a:${a};--b:${b}" aria-label="${name} gradient" title="${name}"></button>`).join("")}
+        <button class="swatch rainbow ${settings.gradient === "custom" ? "on" : ""}" data-key="gradient" data-val="custom" aria-label="Make your own gradient" title="Make your own gradient"></button></div>
+        ${settings.gradient === "custom" ? colorPicker("gradTo", "Gradient end color") : ""}
+        <div class="grad-preview"><b>旅 Tabi Nihongo</b><span>Preview</span></div>`, true)}
       ${srow("Text size", "", segOpt("textSize", [["sm", "A", "font-size:.8rem"], ["md", "A", "font-size:.95rem"], ["lg", "A", "font-size:1.1rem"], ["xl", "A", "font-size:1.3rem"]]), true)}
       <div class="preview card"><div class="body"><div class="ja">ありがとうございます</div><div class="ro">arigatō gozaimasu</div><div class="en">Thank you</div></div></div>
     </div>
@@ -863,10 +999,6 @@ function settingsDisplay(body) {
       ${srow("Auto-play audio", "Speak the answer after each practice question", swOpt("autoplay", "Auto-play audio"))}
       ${canSpeak() ? "" : `<p class="muted pad">No Japanese voice found on this device. To hear audio, add a Japanese voice in your device's text-to-speech settings.</p>`}
     </div>
-    <h3 class="sec">App</h3>
-    <div class="spanel">
-      ${srow("Title screen", "Show the title screen when the app opens", swOpt("splash", "Title screen"))}
-    </div>
     <button class="linkbtn center" data-reset-display>Reset display settings</button>`;
 
   body.onclick = (e) => {
@@ -884,7 +1016,21 @@ function settingsDisplay(body) {
       Object.assign(settings, DEFAULT_SETTINGS); saveSettings(); settingsDisplay(body); toast("Display settings reset");
     }
   };
+  // Color sliders update live while dragging and save when released.
+  body.oninput = (e) => {
+    const spec = e.target.dataset?.hsl;
+    if (!spec) return;
+    const [key, part] = spec.split(":");
+    settings[key] = { ...(settings[key] || DEFAULT_SETTINGS[key]), [part]: Number(e.target.value) };
+    const c = settings[key], pk = e.target.closest(".picker");
+    pk.style.setProperty("--h", c.h);
+    pk.querySelector(".chosen").style.setProperty("--c", hsl(c));
+    pk.querySelector(".hue").style.setProperty("--thumb", hsl({ h: c.h, l: 45 }));
+    pk.querySelector(".shade").style.setProperty("--thumb", hsl(c));
+    applySettings();
+  };
   body.onchange = (e) => {
+    if (e.target.dataset?.hsl) { saveSettings(); return; }
     const key = e.target.dataset?.key;
     if (key) { settings[key] = e.target.checked; saveSettings(); if (key === "countdownLive") settingsDisplay(body); }
   };
@@ -1031,7 +1177,7 @@ function route() {
 function showSplash() {
   const sp = $("#splash");
   if (!sp) return;
-  if (document.documentElement.classList.contains("nosplash") || !settings.splash) { sp.remove(); return; }
+  if (document.documentElement.classList.contains("nosplash")) { sp.remove(); return; }
   sessionStorage.setItem("tn:splashed", "1"); // once per app launch, not on in-app reloads
   const dismiss = () => {
     if (sp.classList.contains("out")) return;
@@ -1039,7 +1185,7 @@ function showSplash() {
     setTimeout(() => sp.remove(), 500);
   };
   sp.onclick = dismiss;
-  setTimeout(dismiss, 2000);
+  setTimeout(dismiss, 1750);
 }
 
 function boot() {

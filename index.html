@@ -22,7 +22,8 @@
       if (b.theme === "light" || b.theme === "dark") r.setAttribute("data-theme", b.theme);
       r.setAttribute("data-accent", b.accent || "red");
       if (b.fontSize) r.style.fontSize = b.fontSize;
-      if (b.splash === false || sessionStorage.getItem("tn:splashed")) r.classList.add("nosplash");
+      if (b.vars) for (var k in b.vars) if (/^--[a-z-]+$/.test(k)) r.style.setProperty(k, String(b.vars[k]));
+      if (sessionStorage.getItem("tn:splashed")) r.classList.add("nosplash");
     })();
   </script>
 </head>

@@ -2,9 +2,24 @@
 // For every release: bump APP_VERSION and add an entry at the TOP of CHANGELOG
 // (minor version for new features, patch version for fixes).
 // The service worker reads this file too, so a new version also refreshes the offline cache.
-self.APP_VERSION = "1.6.0";
+self.APP_VERSION = "1.7.0";
 
 self.CHANGELOG = [
+  {
+    version: "1.7.0", date: "2026-12-12", title: "Colors, gradients & celebrations",
+    added: [
+      "Pick any accent color with a rainbow color slider and a shade slider",
+      "Gradient themes for the Home card, buttons, progress bars and title screen: Sunset, Sakura, Ocean, Matcha, Twilight and Mt. Fuji, or make your own from your accent color into any second color",
+      "Celebrations: a burst of sparks on every correct answer, and confetti with a “Daily goal met! 目標達成！” banner when you reach your goal",
+    ],
+    changed: [
+      "New Home stat icons: a flickering red and yellow flame for your streak, a red checkmark for known items, and a bullseye that pulses once your goal is met",
+      "The title screen shows every time the app opens and stays up for 1.75 seconds",
+    ],
+    removed: [
+      "The Title screen on/off setting (the title screen is now always shown)",
+    ],
+  },
   {
     version: "1.6.0", date: "2026-12-12", title: "Flight countdown",
     added: [
