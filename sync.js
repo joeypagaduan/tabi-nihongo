@@ -40,7 +40,7 @@ async function init() {
 
   // ----- local <-> remote -----
   // A profile's synced state. `at` holds when each field last changed.
-  const FIELDS = { favs: [], stats: {}, tripDate: null };
+  const FIELDS = { favs: [], stats: {}, tripDate: null, sessions: {}, progress: {}, activity: {} };
   const readLocal = () => {
     const d = { at: {}, updatedAt: TN.pstore.get("updatedAt", 0), resetAt: TN.pstore.get("resetAt", 0) };
     for (const k in FIELDS) { d[k] = TN.pstore.get(k, FIELDS[k]); d.at[k] = TN.pstore.get("at:" + k, 0); }
@@ -54,37 +54,54 @@ async function init() {
     put("updatedAt", d.updatedAt); put("resetAt", d.resetAt);
   };
 
-  // Quiz counts only grow, so take the larger count per item, unless a newer
-  // "reset all progress" makes one side's stats stale.
-  // Saved phrases and trip date: whichever side changed that field most recently wins.
+  // Merge two copies of a profile:
+  //  - stats, progress, activity only grow, so take the larger value per entry
+  //    (unless a newer "reset progress" makes a side's copy stale);
+  //  - sessions: the most recently updated copy of each session wins;
+  //  - saved phrases and trip date: whichever side changed that field last wins.
+  const GROW = ["stats", "progress", "activity", "sessions"];
   function merge(a, b) {
     const at = (x, k) => (x.at && x.at[k]) || 0;
     const resetAt = Math.max(a.resetAt || 0, b.resetAt || 0);
-    const fresh = (x) => at(x, "stats") >= resetAt ? x.stats || {} : {};
-    const sa = fresh(a), sb = fresh(b), stats = {};
-    for (const id of new Set([...Object.keys(sa), ...Object.keys(sb)])) {
-      const x = sa[id] || { c: 0, w: 0 }, y = sb[id] || { c: 0, w: 0 };
-      stats[id] = { c: Math.max(x.c, y.c), w: Math.max(x.w, y.w) };
-    }
-    const pick = (k) => (at(b, k) > at(a, k) ? b : a);
-    return {
-      stats,
-      favs: pick("favs").favs || [],
-      tripDate: pick("tripDate").tripDate ?? null,
-      at: { favs: at(pick("favs"), "favs"), tripDate: at(pick("tripDate"), "tripDate"), stats: Math.max(at(a, "stats"), at(b, "stats")) },
+    const fresh = (x, k) => (at(x, k) >= resetAt ? x[k] || {} : {});
+    const union = (k, pick) => {
+      const xa = fresh(a, k), xb = fresh(b, k), out = {};
+      for (const id of new Set([...Object.keys(xa), ...Object.keys(xb)])) out[id] = xa[id] && xb[id] ? pick(xa[id], xb[id]) : xa[id] || xb[id];
+      return out;
+    };
+    const out = {
+      stats: union("stats", (x, y) => ({ c: Math.max(x.c, y.c), w: Math.max(x.w, y.w) })),
+      progress: union("progress", (x, y) => ({
+        best: Math.max(x.best || 0, y.best || 0), plays: Math.max(x.plays || 0, y.plays || 0),
+        passed: !!(x.passed || y.passed), lastAt: Math.max(x.lastAt || 0, y.lastAt || 0),
+      })),
+      activity: union("activity", (x, y) => Math.max(x, y)),
+      sessions: union("sessions", (x, y) => ((y.updatedAt || 0) > (x.updatedAt || 0) ? y : x)),
+      at: {},
       updatedAt: Math.max(a.updatedAt || 0, b.updatedAt || 0),
       resetAt,
     };
+    for (const k of GROW) out.at[k] = Math.max(at(a, k), at(b, k));
+    for (const k of ["favs", "tripDate"]) {
+      const src = at(b, k) > at(a, k) ? b : a;
+      out[k] = src[k] ?? FIELDS[k];
+      out.at[k] = at(src, k);
+    }
+    return out;
   }
 
-  const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+  // Key-order-independent comparison
+  const stable = (v) => Array.isArray(v) ? `[${v.map(stable).join(",")}]`
+    : v && typeof v === "object" ? `{${Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + stable(v[k])).join(",")}}`
+    : JSON.stringify(v ?? null);
+  const same = (x, y) => stable(x) === stable(y);
   const ref = () => doc(db, "users", sync.user.uid);
 
   async function push() {
     if (!sync.user || !navigator.onLine) return;
     const d = readLocal();
     await setDoc(ref(), {
-      data: JSON.stringify({ favs: d.favs, stats: d.stats, tripDate: d.tripDate, at: d.at }),
+      data: JSON.stringify(Object.fromEntries([...Object.keys(FIELDS), "at"].map((k) => [k, d[k]]))),
       updatedAt: d.updatedAt || Date.now(),
       resetAt: d.resetAt || 0,
     });

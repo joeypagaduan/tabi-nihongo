@@ -1,4 +1,6 @@
 "use strict";
+// Tabi Nihongo core: storage & profiles, content index, speech, shared UI,
+// router, and the Home / Learn / Saved views. Practice lives in practice.js.
 
 // ---------- Storage ----------
 const store = {
@@ -33,7 +35,7 @@ const profile = () => profiles.find((p) => p.id === activeId);
 const saveProfiles = () => store.set("profiles", profiles);
 
 // Keys that sync to the cloud when a profile is signed in.
-const SYNCED = ["favs", "stats", "tripDate"];
+const SYNCED = ["favs", "stats", "tripDate", "sessions", "progress", "activity"];
 const pstore = {
   get: (key, fallback, pid = activeId) => store.get(`p:${pid}:${key}`, fallback),
   set(key, val, pid = activeId) {
@@ -49,358 +51,404 @@ const pstore = {
 
 function switchProfile(id) {
   store.set("active", id);
+  location.hash = "#home";
   location.reload();
 }
 
-const ui = Object.assign(
-  { script: "hira", romaji: true, phraseCat: "Basics", signCat: "Doors & facilities", mtgCat: "MagicCon Tokyo", maskSigns: false },
-  pstore.get("ui", {}));
-const guideOpen = {};
-const favs = new Set(pstore.get("favs", []));
-const stats = pstore.get("stats", {}); // id -> {c: correct, w: wrong}
+const ui = Object.assign({
+  script: "hira", romaji: true, learn: "phrases", practiceTab: "path",
+  phraseCat: "Basics", wordCat: "Essentials", signCat: "Doors & facilities", mtgCat: "MagicCon Tokyo", maskSigns: false,
+}, pstore.get("ui", {}));
 const saveUi = () => pstore.set("ui", ui);
+const favs = new Set(pstore.get("favs", []));
+const stats = pstore.get("stats", {});       // itemId -> {c: correct, w: wrong}
+const activity = pstore.get("activity", {}); // "YYYY-MM-DD" -> answers that day
+const guideOpen = {};
+const DAILY_GOAL = 20;
 
 // ---------- Helpers ----------
 const $ = (sel, root = document) => root.querySelector(sel);
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const toKata = (s) => s.replace(/[ぁ-ゖ]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60));
+const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
-// Text to hand the speech engine: drop blanks, arrows, and the kanji half of "一 いち".
-function speakable(text) {
-  let t = text.split(" → ")[0].replace(/[＿_]+/g, "");
-  const m = t.match(/^\S+ ([ぁ-ゟ]+)$/);
-  if (m) t = m[1];
-  return t.replace(/ \/ /g, "、");
+const ICON_PATHS = {
+  home: '<path d="M3 11l9-8 9 8"/><path d="M5 9.5V20h5v-6h4v6h5V9.5"/>',
+  practice: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>',
+  book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
+  bookmark: '<path d="M6 3h12v18l-6-4.5L6 21z"/>',
+  speaker: '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>',
+  star: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/>',
+  expand: '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
+  close: '<path d="M18 6 6 18M6 6l12 12"/>',
+  chevron: '<path d="m9 6 6 6-6 6"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  check: '<path d="M5 12.5 10 17 19 7"/>',
+  flame: '<path d="M12 22c4 0 7-3 7-7 0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-4-3 2-5 5-5 8 0 4 3 7 7 7z"/>',
+  plane: '<path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>',
+  more: '<circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/>',
+  play: '<path d="M7 4v16l13-8z"/>',
+};
+const icon = (name, cls = "") =>
+  `<svg class="i ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name]}</svg>`;
+
+function toast(msg) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => t.classList.remove("show"), 2600);
 }
 
+// ---------- Content index ----------
+// Every learnable thing becomes an item: {id, kind, ja, kana?, ro, en, note?, cat}.
+const ITEMS = new Map();
+const add = (it) => (ITEMS.set(it.id, it), it);
+
+const KANA_GROUPS = [
+  ["base1", KANA_ROWS.slice(0, 5)], ["base2", KANA_ROWS.slice(5)], ["daku", DAKUTEN_ROWS], ["yoon", YOON_ROWS],
+];
+function kanaList(script) {
+  return KANA_GROUPS.flatMap(([group, rows]) => rows.flat().filter(Boolean).map(([k, r]) => add({
+    id: `${script}:${k}`, kind: "kana", script, group, ja: script === "kata" ? toKata(k) : k, ro: r, en: r,
+    cat: script === "kata" ? "Katakana" : "Hiragana",
+  })));
+}
+const KANA_HIRA = kanaList("hira");
+const KANA_KATA = kanaList("kata");
+const fromTable = (table, prefix, kind) => Object.entries(table).flatMap(([cat, list]) =>
+  list.map(([ja, ro, en, note]) => add({ id: prefix + ja, kind, cat, ja, ro, en, note })));
+const ALL_PHRASES = fromTable(PHRASES, "p:", "phrase");
+const ALL_SIGNS = fromTable(SIGNS, "s:", "sign");
+const ALL_MTG = fromTable(MTG, "m:", "mtg");
+const ALL_WORDS = Object.entries(WORDS).flatMap(([cat, list]) =>
+  list.map(([ja, kana, ro, en, note]) => add({ id: "w:" + ja, kind: "word", cat, ja, kana, ro, en, note })));
+const REFERENCE = [...ALL_WORDS, ...ALL_PHRASES, ...ALL_SIGNS, ...ALL_MTG];
+
+// ---------- Mastery ----------
+const itemScore = (id) => { const s = stats[id]; return s ? s.c - s.w * 1.5 : 0; };
+function mastery(id) { // 0 new, 1 learning, 2 getting it, 3 mastered
+  const s = stats[id]; if (!s) return 0;
+  const sc = itemScore(id);
+  return sc >= 5 ? 3 : sc >= 2 ? 2 : s.c > 0 ? 1 : 0;
+}
+function itemLevel(id) { // drives question difficulty, 0..4
+  const sc = itemScore(id);
+  return sc < 1 ? 0 : sc < 2 ? 1 : sc < 4 ? 2 : sc < 6 ? 3 : 4;
+}
+const knownIn = (items) => items.filter((it) => mastery(it.id) >= 2).length;
+
+function streak() {
+  let n = 0;
+  const d = new Date();
+  if (!activity[dayKey(d)]) d.setDate(d.getDate() - 1); // today doesn't break the streak yet
+  while (activity[dayKey(d)]) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+
+// ---------- Speech ----------
 let jaVoice = null;
 function pickVoice() {
-  if (!("speechSynthesis" in window)) return;
   const voices = speechSynthesis.getVoices().filter((v) => /^ja/i.test(v.lang));
   jaVoice = voices.find((v) => /google|kyoko|otoya|nanami|natural/i.test(v.name)) || voices[0] || null;
 }
 if ("speechSynthesis" in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+const canSpeak = () => "speechSynthesis" in window && !!jaVoice;
 
+function speakable(text) {
+  let t = String(text).split(" → ")[0].replace(/[＿_◯]+/g, "");
+  const m = t.match(/^\S+ ([ぁ-ゟ]+)$/); // "一 いち" -> "いち"
+  if (m) t = m[1];
+  return t.replace(/ \/ /g, "、");
+}
 function speak(text) {
   if (!("speechSynthesis" in window)) return;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(speakable(text));
-  u.lang = "ja-JP";
-  u.rate = 0.85;
+  u.lang = "ja-JP"; u.rate = 0.85;
   if (jaVoice) u.voice = jaVoice;
   speechSynthesis.speak(u);
 }
+const speakItem = (it) => speak(it.kana ? it.kana.split(" / ")[0] : it.ja);
 
-function mastery(id) {
-  const s = stats[id];
-  if (!s) return 0;
-  const score = s.c - s.w * 1.5;
-  return score >= 5 ? 3 : score >= 2 ? 2 : s.c > 0 ? 1 : 0;
+// ---------- Shared UI ----------
+function itemCard(it, { showCat = false, mask = false } = {}) {
+  const fav = favs.has(it.id);
+  return `<article class="card ${mask ? "masked" : ""}" data-id="${esc(it.id)}">
+    <div class="body">
+      ${showCat ? `<div class="cat">${esc(it.cat)}</div>` : ""}
+      <div class="ja">${esc(it.ja)}</div>
+      ${it.kana ? `<div class="kana">${esc(it.kana)}</div>` : ""}
+      <div class="ro">${esc(it.ro)}</div>
+      <div class="en">${esc(it.en)}</div>
+      ${it.note ? `<div class="note">${esc(it.note)}</div>` : ""}
+    </div>
+    <div class="actions">
+      <button class="iconbtn" data-act="say" aria-label="Play audio">${icon("speaker")}</button>
+      <button class="iconbtn ${fav ? "on" : ""}" data-act="fav" aria-label="${fav ? "Remove from saved" : "Save"}">${icon("star")}</button>
+      <button class="iconbtn" data-act="show" aria-label="Show full screen">${icon("expand")}</button>
+    </div>
+  </article>`;
 }
 
-// ---------- Item pools ----------
-const flatKana = (rows) => rows.flat().filter(Boolean);
-const HIRA = [...flatKana(KANA_ROWS), ...flatKana(DAKUTEN_ROWS), ...flatKana(YOON_ROWS)];
-const kanaItems = (script) => HIRA.map(([k, r]) => {
-  const ch = script === "kata" ? toKata(k) : k;
-  return { id: `${script}:${k}`, ja: ch, ro: r };
-});
-const phraseItems = () => Object.entries(PHRASES).flatMap(([cat, list]) =>
-  list.map(([ja, ro, en, note]) => ({ id: "p:" + ja, cat, ja, ro, en, note })));
-const signItems = () => Object.entries(SIGNS).flatMap(([cat, list]) =>
-  list.map(([ja, ro, en, note]) => ({ id: "s:" + ja, cat, ja, ro, en, note })));
-const ALL_PHRASES = phraseItems();
-const ALL_SIGNS = signItems();
-const ALL_MTG = Object.entries(MTG).flatMap(([cat, list]) =>
-  list.map(([ja, ro, en, note]) => ({ id: "m:" + ja, cat, ja, ro, en, note })));
+function onCardClick(e) {
+  const card = e.target.closest(".card[data-id]");
+  if (!card) return false;
+  const it = ITEMS.get(card.dataset.id);
+  const btn = e.target.closest("[data-act]");
+  const act = btn?.dataset.act;
+  if (act === "say") speakItem(it);
+  else if (act === "fav") {
+    favs.has(it.id) ? favs.delete(it.id) : favs.add(it.id);
+    pstore.set("favs", [...favs]);
+    btn.classList.toggle("on", favs.has(it.id));
+    toast(favs.has(it.id) ? "Saved" : "Removed from saved");
+  } else if (act === "show") showBig(it);
+  else if (card.classList.contains("masked")) card.classList.toggle("reveal");
+  return true;
+}
 
-// ---------- Views ----------
-const view = $("#view");
+function showBig(it) {
+  const o = $("#overlay");
+  o.innerHTML = `<div class="big">${esc(it.ja.split(" → ")[0])}</div>
+    ${it.kana ? `<div class="bigkana">${esc(it.kana)}</div>` : ""}
+    <div class="small">${esc(it.en)}</div>
+    <div class="hint">Tap anywhere to close</div>`;
+  o.hidden = false;
+  o.onclick = () => { o.hidden = true; };
+}
 
-function renderKana() {
+function matches(it, q) {
+  q = q.toLowerCase().trim();
+  if (!q) return false;
+  const plain = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  return [it.ja, it.kana, it.ro, it.en, it.note].some((f) => f && (f.toLowerCase().includes(q) || plain(f).includes(plain(q))));
+}
+
+function guideHtml(cat) {
+  const g = GUIDES[cat];
+  const open = cat in guideOpen ? guideOpen[cat] : !!g.open;
+  return `<details class="guide" data-guide="${esc(cat)}" ${open ? "open" : ""}><summary>${esc(g.title)}</summary><div class="guide-body">${g.html}</div></details>`;
+}
+
+const ring = (frac, inner, size = 56) =>
+  `<div class="ring" style="--p:${Math.round(Math.min(1, frac) * 100)};--s:${size}px"><span>${inner}</span></div>`;
+
+// ---------- Home ----------
+function greeting() {
+  const h = new Date().getHours();
+  return h < 4 ? "こんばんは" : h < 11 ? "おはよう" : h < 17 ? "こんにちは" : "こんばんは";
+}
+function tripLabel() {
+  const date = pstore.get("tripDate", null);
+  if (!date) return "Set your trip date";
+  const days = Math.ceil((new Date(date + "T00:00:00") - new Date()) / 86400000);
+  return days > 1 ? `${days} days to Japan` : days === 1 ? "Japan tomorrow!" : days === 0 ? "Japan today!" : "楽しんで! Enjoy Japan";
+}
+function setTripDate() {
+  const date = pstore.get("tripDate", null);
+  const v = prompt("Trip start date (YYYY-MM-DD):", date || "2027-05-13");
+  if (v === null) return;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v.trim())) pstore.set("tripDate", v.trim());
+  else if (v.trim() === "") pstore.set("tripDate", null);
+  else { toast("Use the format 2027-05-13"); return; }
+  route();
+}
+
+function phraseOfTheDay() {
+  const pool = ALL_PHRASES.filter((p) => p.cat !== "Numbers" && !p.ja.includes("＿"));
+  const d = new Date(); const n = d.getFullYear() * 400 + d.getMonth() * 31 + d.getDate();
+  return pool[(n * 7919) % pool.length];
+}
+
+const TILES = [
+  ["#practice", "practice", "Practice", "Levels, situations, drills"],
+  ["#learn/phrases", "book", "Phrasebook", "Say it, or show it"],
+  ["#learn/kana", "あ", "Kana", "Hiragana & katakana"],
+  ["#learn/signs", "出", "Signs & menus", "Read what you see"],
+  ["#learn/words", "語", "Common words", `${ALL_WORDS.length} everyday words`],
+  ["#learn/mtg", "🃏", "MagicCon", "Tokyo · May 14–16"],
+];
+
+function renderHome() {
+  const p = profile();
+  const today = activity[dayKey()] || 0;
+  const st = streak();
+  const known = Object.keys(stats).filter((id) => mastery(id) >= 2).length;
+  const ph = phraseOfTheDay();
+  const next = window.Practice?.nextLevel();
+  const open = window.Practice?.openSessions() || [];
+  const nextOpen = next && window.Practice.openFor(next.id);
+
+  view.innerHTML = `
+    <section class="hero">
+      <div class="hero-top">
+        <div>
+          <div class="hello"><span class="jp">${greeting()}</span>, ${esc(p.name)}</div>
+          <button class="trip" data-home="trip">${icon("plane")} ${esc(tripLabel())}</button>
+        </div>
+        ${ring(today / DAILY_GOAL, `${today}<small>/${DAILY_GOAL}</small>`, 64)}
+      </div>
+      <div class="hero-stats">
+        <div>${icon("flame")}<b>${st}</b> day streak</div>
+        <div>${icon("check")}<b>${known}</b> known</div>
+        <div>${icon("practice")}<b>${today >= DAILY_GOAL ? "Goal met!" : DAILY_GOAL - today}</b>${today >= DAILY_GOAL ? "" : " to goal"}</div>
+      </div>
+    </section>
+
+    <label class="searchbox">${icon("search")}
+      <input id="gsearch" type="search" placeholder="Search phrases, words, signs…" autocomplete="off">
+    </label>
+    <div id="homeBody">
+      ${open.length ? `<h3 class="sec">Continue</h3><div class="hscroll">${open.map(window.Practice.continueCard).join("")}</div>` : ""}
+      ${next ? `<h3 class="sec">Up next</h3>
+        <a class="upnext" href="#practice/${next.id}">
+          <span class="upicon jp">${esc(next.icon)}</span>
+          <span class="uptext"><small>Level ${next.n} · ${esc(next.stage)}</small><b>${esc(next.title)}</b>
+            <span>${nextOpen ? `Resume · ${nextOpen.i} of ${nextOpen.qs.length} done` : esc(next.sub)}</span></span>
+          <span class="upgo">${icon("play")}</span>
+        </a>` : ""}
+      <h3 class="sec">Explore</h3>
+      <div class="tiles">${TILES.map(([href, ic, t, d]) => `
+        <a class="tile" href="${href}">
+          <span class="tic">${ICON_PATHS[ic] ? icon(ic) : `<span class="jp">${ic}</span>`}</span>
+          <b>${t}</b><small>${d}</small>
+        </a>`).join("")}
+      </div>
+      <h3 class="sec">Phrase of the day</h3>
+      <div class="list">${itemCard(ph, { showCat: true })}</div>
+    </div>`;
+
+  const body = $("#homeBody");
+  const home = body.innerHTML;
+  $("#gsearch").oninput = (e) => {
+    const q = e.target.value;
+    if (!q.trim()) { body.innerHTML = home; return; }
+    const hits = REFERENCE.filter((it) => matches(it, q)).slice(0, 40);
+    body.innerHTML = `<div class="list">${hits.length ? hits.map((it) => itemCard(it, { showCat: true })).join("")
+      : `<div class="empty-msg">Nothing found for “${esc(q)}”.</div>`}</div>`;
+  };
+}
+
+// ---------- Learn ----------
+const LEARN_TABS = [["kana", "Kana"], ["phrases", "Phrases"], ["words", "Words"], ["signs", "Signs"], ["mtg", "MagicCon"]];
+
+function renderLearn(section) {
+  if (!LEARN_TABS.some(([k]) => k === section)) section = ui.learn;
+  ui.learn = section; saveUi();
+  view.innerHTML = `
+    <h1 class="title">Learn</h1>
+    <nav class="seg-scroll">${LEARN_TABS.map(([k, label]) =>
+      `<a href="#learn/${k}" class="segtab ${k === section ? "on" : ""}">${label}</a>`).join("")}</nav>
+    <div id="learnBody"></div>`;
+  const body = $("#learnBody");
+  if (section === "kana") renderKana(body);
+  else if (section === "phrases") renderList(body, { items: ALL_PHRASES, cats: Object.keys(PHRASES), catKey: "phraseCat",
+    sub: "Tap the speaker to hear it, or expand to show it to staff." });
+  else if (section === "words") renderList(body, { items: ALL_WORDS, cats: Object.keys(WORDS), catKey: "wordCat",
+    sub: "The most useful everyday words. Practice them under Practice → Common words." });
+  else if (section === "signs") renderList(body, { items: ALL_SIGNS, cats: Object.keys(SIGNS), catKey: "signCat", maskable: true,
+    sub: "Kanji you'll see at stations, in shops and on menus." });
+  else if (section === "mtg") renderList(body, { items: ALL_MTG, cats: Object.keys(MTG), catKey: "mtgCat",
+    sub: "Getting to MagicCon Tokyo, playing and trading with Japanese players, and card terms." });
+}
+
+function renderKana(body) {
   const kata = ui.script === "kata";
   const conv = (k) => (kata ? toKata(k) : k);
   const cell = (pair) => {
     if (!pair) return `<div class="kcell empty"></div>`;
     const [k, r] = pair;
     const m = mastery(`${ui.script}:${k}`);
-    return `<button class="kcell" data-say="${esc(conv(k))}">
-      ${m ? `<i class="dot m${m}"></i>` : ""}
-      <div class="k">${conv(k)}</div><div class="r">${r}</div></button>`;
+    return `<button class="kcell" data-say="${esc(conv(k))}">${m ? `<i class="dot m${m}"></i>` : ""}
+      <span class="k">${conv(k)}</span><span class="r">${r}</span></button>`;
   };
   const grid = (rows, cls = "") => `<div class="kgrid ${cls}">${rows.flat().map(cell).join("")}</div>`;
-
-  view.innerHTML = `
-    <h2>${kata ? "Katakana カタカナ" : "Hiragana ひらがな"}</h2>
-    <p class="sub">${kata
-      ? "Used for foreign words: menus, brand names, and words like トイレ (toilet) and コーヒー (coffee)."
-      : "The basic Japanese alphabet. Learn this first. Tap any character to hear it."}</p>
+  const list = kata ? KANA_KATA : KANA_HIRA;
+  body.innerHTML = `
     <div class="toolbar">
       <div class="seg">
         <button data-script="hira" class="${!kata ? "on" : ""}">ひらがな</button>
         <button data-script="kata" class="${kata ? "on" : ""}">カタカナ</button>
       </div>
-      <label class="toggle"><input type="checkbox" id="romajiToggle" ${ui.romaji ? "checked" : ""}> Romaji</label>
+      <label class="switch"><input type="checkbox" id="romajiToggle" ${ui.romaji ? "checked" : ""}><span></span> Romaji</label>
     </div>
+    <p class="sub">${kata
+      ? "Used for foreign words: menus, brands, and words like トイレ (toilet) and コーヒー (coffee)."
+      : "The basic Japanese alphabet. Learn this first."} Tap a character to hear it. <b>${knownIn(list)}/${list.length}</b> known.</p>
     <div class="${ui.romaji ? "" : "hide-romaji"}">
       ${grid(KANA_ROWS)}
-      <h3>Voiced sounds (dakuten ゛ and handakuten ゜)</h3>
-      ${grid(DAKUTEN_ROWS)}
-      <h3>Combinations (small ゃ ゅ ょ)</h3>
-      ${grid(YOON_ROWS, "three")}
+      <h3 class="sec">Voiced sounds ゛゜</h3>${grid(DAKUTEN_ROWS)}
+      <h3 class="sec">Combinations ゃ ゅ ょ</h3>${grid(YOON_ROWS, "three")}
     </div>
     <div class="tip">
-      <b>${conv("っ")}</b> A small tsu doubles the next consonant: ${kata ? "チケット" : "きって"} = ${kata ? "chiketto" : "kitte"}.<br>
-      ${kata ? "<b>ー</b> A dash makes the vowel long: コーヒー = kōhī (coffee).<br>" : "<b>は</b> is read “wa” when used as a particle, and <b>を</b> is read “o”.<br>"}
-      The colored dots show what you know from quizzes: <span style="color:#e0a100">●</span> learning, <span style="color:#8bbf3f">●</span> getting it, <span style="color:var(--good)">●</span> mastered.
-    </div>`;
-
-  view.querySelectorAll("[data-script]").forEach((b) => b.onclick = () => { ui.script = b.dataset.script; saveUi(); renderKana(); });
-  $("#romajiToggle").onchange = (e) => { ui.romaji = e.target.checked; saveUi(); renderKana(); };
-}
-
-function phraseCard(p, { showCat = false, sign = false } = {}) {
-  return `<div class="card ${sign ? "sign" : ""} ${sign && ui.maskSigns ? "masked" : ""}" data-id="${esc(p.id)}">
-    <div class="body">
-      ${showCat ? `<div class="cat">${esc(p.cat)}</div>` : ""}
-      <div class="ja">${esc(p.ja)}</div>
-      <div class="ro">${esc(p.ro)}</div>
-      <div class="en">${esc(p.en)}</div>
-      ${p.note ? `<div class="note">${esc(p.note)}</div>` : ""}
+      <b>${conv("っ")}</b> A small tsu doubles the next consonant: ${kata ? "チケット = chiketto" : "きって = kitte"}.<br>
+      ${kata ? "<b>ー</b> A dash makes the vowel long: コーヒー = kōhī (coffee)." : "<b>は</b> is read “wa” as a particle, and <b>を</b> is read “o”."}<br>
+      Dots show what you know: <i class="dot m1 inline"></i> learning <i class="dot m2 inline"></i> getting it <i class="dot m3 inline"></i> mastered.
     </div>
-    <div class="actions">
-      <button class="iconbtn" data-act="say" aria-label="Play audio">🔊</button>
-      ${sign ? "" : `<button class="iconbtn ${favs.has(p.id) ? "fav-on" : ""}" data-act="fav" aria-label="Favorite">${favs.has(p.id) ? "★" : "☆"}</button>
-      <button class="iconbtn" data-act="show" aria-label="Show full screen">⤢</button>`}
-    </div>
-  </div>`;
+    <a class="cta" href="#practice/d-${ui.script}">${icon("practice")} Practice ${kata ? "katakana" : "hiragana"}</a>`;
+  body.querySelectorAll("[data-script]").forEach((b) => b.onclick = () => { ui.script = b.dataset.script; saveUi(); renderKana(body); });
+  $("#romajiToggle").onchange = (e) => { ui.romaji = e.target.checked; saveUi(); renderKana(body); };
 }
 
-function matches(item, q) {
-  q = q.toLowerCase();
-  return [item.ja, item.ro, item.en, item.note || ""].some((f) => f.toLowerCase().includes(q))
-    || item.ro.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().includes(q);
-}
-
-function bindCards(items) {
-  const byId = new Map(items.map((i) => [i.id, i]));
-  view.querySelectorAll(".card").forEach((card) => {
-    const item = byId.get(card.dataset.id);
-    card.addEventListener("click", (e) => {
-      const act = e.target.closest("[data-act]")?.dataset.act;
-      if (act === "say") speak(item.ja);
-      else if (act === "fav") {
-        favs.has(item.id) ? favs.delete(item.id) : favs.add(item.id);
-        pstore.set("favs", [...favs]);
-        const b = e.target.closest("button");
-        b.classList.toggle("fav-on", favs.has(item.id));
-        b.textContent = favs.has(item.id) ? "★" : "☆";
-      } else if (act === "show") showBig(item);
-      else if (card.classList.contains("masked")) card.classList.toggle("reveal");
-    });
-  });
-}
-
-function renderList({ title, sub, items, cats, catKey, sign, extraTools = "" }) {
-  const q = view.dataset.q || "";
+function renderList(body, { items, cats, catKey, sub, maskable = false }) {
   const cat = ui[catKey];
-  let shown;
-  if (q) shown = items.filter((i) => matches(i, q));
-  else if (cat === "★ Saved") shown = items.filter((i) => favs.has(i.id));
-  else shown = items.filter((i) => i.cat === cat);
-
-  view.innerHTML = `
-    <h2>${title}</h2>
+  body.innerHTML = `
     <p class="sub">${sub}</p>
-    <input class="search" type="search" placeholder="Search English, romaji or Japanese…" value="${esc(q)}" id="search">
-    <div class="chips">${cats.map((c) => `<button class="chip ${!q && c === cat ? "on" : ""}" data-cat="${esc(c)}">${esc(c)}</button>`).join("")}</div>
-    ${extraTools}
-    ${!q && GUIDES[cat] ? guideHtml(cat) : ""}
-    <div class="list">${shown.length ? shown.map((p) => phraseCard(p, { showCat: !!q || cat === "★ Saved", sign })).join("")
-      : `<div class="empty-msg">${cat === "★ Saved" && !q ? "Tap ☆ on a phrase to save it here." : "Nothing found."}</div>`}</div>`;
-
-  bindCards(items);
-  const g = view.querySelector("details.guide");
-  if (g) g.ontoggle = () => { guideOpen[cat] = g.open; };
-  view.querySelectorAll("[data-cat]").forEach((b) => b.onclick = () => {
-    ui[catKey] = b.dataset.cat; saveUi(); view.dataset.q = ""; route();
-  });
-  const s = $("#search");
-  s.oninput = () => {
-    view.dataset.q = s.value; const pos = s.selectionStart; route();
-    const s2 = $("#search"); s2.focus(); s2.setSelectionRange(pos, pos);
+    <label class="searchbox">${icon("search")}<input class="lsearch" type="search" placeholder="Search…" autocomplete="off"></label>
+    <div class="chips">${cats.map((c) => `<button class="chip ${c === cat ? "on" : ""}" data-cat="${esc(c)}">${esc(c)}</button>`).join("")}</div>
+    ${maskable ? `<label class="switch small"><input type="checkbox" id="mask" ${ui.maskSigns ? "checked" : ""}><span></span> Hide meanings to test yourself</label>` : ""}
+    <div class="lbody"></div>`;
+  const lbody = body.querySelector(".lbody");
+  const draw = (q = "") => {
+    const c = ui[catKey];
+    const shown = q ? items.filter((i) => matches(i, q)) : items.filter((i) => i.cat === c);
+    const mask = maskable && ui.maskSigns;
+    lbody.innerHTML = `${!q && GUIDES[c] ? guideHtml(c) : ""}
+      <div class="list">${shown.length ? shown.map((it) => itemCard(it, { showCat: !!q, mask })).join("") : `<div class="empty-msg">Nothing found.</div>`}</div>`;
+    const g = lbody.querySelector("details.guide");
+    if (g) g.ontoggle = () => { guideOpen[c] = g.open; };
   };
-}
-
-function guideHtml(cat) {
-  const g = GUIDES[cat];
-  const open = cat in guideOpen ? guideOpen[cat] : !!g.open;
-  return `<details class="guide" ${open ? "open" : ""}><summary>📖 ${esc(g.title)}</summary><div class="guide-body">${g.html}</div></details>`;
-}
-
-function renderPhrases() {
-  renderList({
-    title: "Phrases",
-    sub: "Tap 🔊 to hear it, or ⤢ to show it full screen to staff.",
-    items: [...ALL_PHRASES, ...ALL_MTG], cats: ["★ Saved", ...Object.keys(PHRASES)], catKey: "phraseCat",
+  draw();
+  body.querySelector(".lsearch").oninput = (e) => {
+    body.querySelectorAll(".chip").forEach((b) => b.classList.toggle("on", !e.target.value && b.dataset.cat === ui[catKey]));
+    draw(e.target.value);
+  };
+  body.querySelectorAll("[data-cat]").forEach((b) => b.onclick = () => {
+    ui[catKey] = b.dataset.cat; saveUi();
+    body.querySelector(".lsearch").value = "";
+    body.querySelectorAll(".chip").forEach((x) => x.classList.toggle("on", x === b));
+    b.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+    draw();
   });
+  const m = body.querySelector("#mask");
+  if (m) m.onchange = () => { ui.maskSigns = m.checked; saveUi(); draw(body.querySelector(".lsearch").value); };
 }
 
-function renderMtg() {
-  renderList({
-    title: "MagicCon & Magic",
-    sub: "Getting to the con, playing and trading with Japanese players, and card terms.",
-    items: ALL_MTG, cats: Object.keys(MTG), catKey: "mtgCat",
-  });
-}
-
-function renderSigns() {
-  renderList({
-    title: "Signs & menus",
-    sub: "Kanji you'll see at stations, in shops and on menus.",
-    items: ALL_SIGNS, cats: Object.keys(SIGNS), catKey: "signCat", sign: true,
-    extraTools: `<div class="toolbar"><label class="toggle"><input type="checkbox" id="mask" ${ui.maskSigns ? "checked" : ""}> Hide meanings to test yourself (tap a card to reveal)</label></div>`,
-  });
-  $("#mask").onchange = (e) => { ui.maskSigns = e.target.checked; saveUi(); renderSigns(); };
-}
-
-function showBig(item) {
-  const o = $("#overlay");
-  o.innerHTML = `<div class="big">${esc(item.ja.split(" → ")[0])}</div>
-    <div class="small">${esc(item.en)}</div>
-    <div class="hint">Tap anywhere to close</div>`;
-  o.hidden = false;
-  o.onclick = () => { o.hidden = true; };
-}
-
-// ---------- Quiz ----------
-const MODES = {
-  hira: { name: "Hiragana", icon: "あ", desc: "Kana → sound", pool: () => kanaItems("hira"), kind: "kana" },
-  kata: { name: "Katakana", icon: "ア", desc: "Kana → sound", pool: () => kanaItems("kata"), kind: "kana" },
-  signs: { name: "Signs", icon: "出口", desc: "Kanji → meaning", pool: () => ALL_SIGNS, kind: "sign" },
-  mtg: { name: "Magic terms", icon: "飛行", desc: "Japanese → meaning", pool: () => ALL_MTG.filter((p) => p.cat === "Card terms"), kind: "sign" },
-  phrases: { name: "Phrases", icon: "💬", desc: "English → Japanese", pool: () => ALL_PHRASES.filter((p) => p.cat !== "Numbers"), kind: "phrase" },
-  listen: { name: "Listening", icon: "🔊", desc: "Hear it → meaning", pool: () => ALL_PHRASES, kind: "listen" },
-};
-
-let quiz = null;
-
-function pickWeighted(pool, avoidId) {
-  const weights = pool.map((it) => {
-    if (it.id === avoidId) return 0;
-    const s = stats[it.id] || { c: 0, w: 0 };
-    return (s.w * 2 + 1) / (s.c + 1) + (s.c + s.w === 0 ? 0.6 : 0.05);
-  });
-  let r = Math.random() * weights.reduce((a, b) => a + b, 0);
-  for (let i = 0; i < pool.length; i++) { r -= weights[i]; if (r <= 0) return pool[i]; }
-  return pool[pool.length - 1];
-}
-
-function modeProgress(key) {
-  const pool = MODES[key].pool();
-  const known = pool.filter((it) => mastery(it.id) >= 2).length;
-  return { known, total: pool.length };
-}
-
-function renderQuizHome() {
-  quiz = null;
+// ---------- Saved ----------
+function renderSaved() {
+  const saved = [...favs].map((id) => ITEMS.get(id)).filter(Boolean);
   view.innerHTML = `
-    <h2>Quiz</h2>
-    <p class="sub">Things you miss come back more often. Your progress is saved on this device.</p>
-    <div class="modes">${Object.entries(MODES).map(([key, m]) => {
-      const { known, total } = modeProgress(key);
-      return `<button class="mode" data-mode="${key}">
-        <span class="big">${m.icon}</span><span class="t">${m.name}</span>
-        <span class="d">${m.desc} · ${known}/${total} known</span>
-        <div class="bar"><i style="width:${(known / total) * 100}%"></i></div></button>`;
-    }).join("")}</div>
-    <button class="reset" id="reset">Reset all progress</button>`;
-  view.querySelectorAll("[data-mode]").forEach((b) => b.onclick = () => startQuiz(b.dataset.mode));
-  $("#reset").onclick = () => {
-    if (confirm("Reset all quiz progress?")) { for (const k in stats) delete stats[k]; pstore.set("resetAt", Date.now()); pstore.set("stats", stats); renderQuizHome(); }
-  };
+    <h1 class="title">Saved</h1>
+    <p class="sub">Your go-to phrases for the trip. Tap expand to show one full screen to staff.</p>
+    <div class="list">${saved.length ? saved.map((it) => itemCard(it, { showCat: true })).join("") : `
+      <div class="empty-state">
+        <div class="empty-ic">${icon("star")}</div>
+        <b>Nothing saved yet</b>
+        <p>Tap the star on any phrase, word or sign to keep it here.</p>
+        <a class="cta" href="#learn/phrases">Browse phrases</a>
+      </div>`}</div>`;
 }
 
-function startQuiz(mode) {
-  quiz = { mode, right: 0, total: 0, last: null };
-  nextQuestion();
-}
-
-function nextQuestion() {
-  const m = MODES[quiz.mode];
-  const pool = m.pool();
-  const item = pickWeighted(pool, quiz.last);
-  quiz.last = item.id;
-
-  const answerOf = (it) => (m.kind === "kana" ? it.ro : m.kind === "phrase" ? it.ja : it.en);
-  const correct = answerOf(item);
-  const distract = shuffle(pool.filter((it) => answerOf(it) !== correct))
-    .map(answerOf).filter((v, i, a) => a.indexOf(v) === i).slice(0, 3);
-  const options = shuffle([correct, ...distract]);
-
-  let promptHtml;
-  if (m.kind === "kana") promptHtml = `<div class="q">${item.ja}</div><div class="ask">How is this read?</div>`;
-  else if (m.kind === "sign") promptHtml = `<div class="q ${item.ja.length > 3 ? "mid" : ""}">${esc(item.ja)}</div><div class="ask">What does this sign mean?</div>`;
-  else if (m.kind === "phrase") promptHtml = `<div class="q mid" style="font-family:inherit">${esc(item.en)}</div><div class="ask">How do you say this?</div>`;
-  else promptHtml = `<button class="iconbtn" id="replay" style="width:72px;height:72px;font-size:2rem">🔊</button><div class="ask">Tap to listen again. What does it mean?</div>`;
-
-  view.innerHTML = `
-    <div class="qhead"><button id="back">‹ All quizzes</button><span class="score">${m.name} · ${quiz.right}/${quiz.total}</span></div>
-    <div class="prompt">${promptHtml}</div>
-    <div class="opts">${options.map((o) => `<button class="opt ${m.kind === "phrase" ? "jpopt" : ""}">${esc(o)}</button>`).join("")}</div>
-    <div class="feedback" id="fb"></div>`;
-
-  $("#back").onclick = renderQuizHome;
-  if (m.kind === "listen") { speak(item.ja); $("#replay").onclick = () => speak(item.ja); }
-
-  view.querySelectorAll(".opt").forEach((btn, i) => btn.onclick = () => {
-    if (view.querySelector(".opt.right")) return; // already answered
-    const ok = options[i] === correct;
-    const s = stats[item.id] || (stats[item.id] = { c: 0, w: 0 });
-    ok ? s.c++ : s.w++;
-    pstore.set("stats", stats);
-    quiz.total++; if (ok) quiz.right++;
-    view.querySelectorAll(".opt").forEach((b, j) => {
-      if (options[j] === correct) b.classList.add("right");
-      else if (j === i) b.classList.add("wrong");
-    });
-    if (m.kind !== "listen") speak(item.ja);
-    $(".score").textContent = `${m.name} · ${quiz.right}/${quiz.total}`;
-    const detail = m.kind === "kana" ? "" : `<div class="card" style="margin-bottom:10px"><div class="body">
-      <div class="ja">${esc(item.ja)}</div><div class="ro">${esc(item.ro)}</div><div class="en">${esc(item.en)}</div></div></div>`;
-    $("#fb").innerHTML = `${detail}<button class="next" id="next">${ok ? "Correct! Next ›" : "Next ›"}</button>`;
-    $("#next").onclick = nextQuestion;
-    $("#next").focus({ preventScroll: true });
-  });
-}
-
-// ---------- Trip countdown ----------
-function renderCountdown() {
-  const el = $("#countdown");
-  const date = pstore.get("tripDate", null);
-  if (!date) { el.innerHTML = `<button class="countdown">✈︎ Set trip date</button>`; }
-  else {
-    const days = Math.ceil((new Date(date + "T00:00:00") - new Date()) / 86400000);
-    const label = days > 1 ? `${days} days to Japan` : days === 1 ? "Tomorrow! 🎌" : days === 0 ? "Today! 🎌" : "楽しんで! Enjoy!";
-    el.innerHTML = `<button class="countdown">✈︎ ${label}</button>`;
-  }
-  el.firstChild.onclick = () => {
-    const v = prompt("Trip start date (YYYY-MM-DD):", date || "2027-05-13");
-    if (v === null) return;
-    if (/^\d{4}-\d{2}-\d{2}$/.test(v.trim())) pstore.set("tripDate", v.trim());
-    else if (v.trim() === "") pstore.set("tripDate", null);
-    renderCountdown();
-  };
-}
-
-// ---------- Profile switcher ----------
+// ---------- Profile sheet ----------
 function avatarColor(id) {
   let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 360;
-  return `hsl(${h} 55% 42%)`;
+  return `hsl(${h} 55% 45%)`;
 }
 const initial = (name) => (name.trim()[0] || "?").toUpperCase();
-
 function knownCount(pid) {
   const st = pstore.get("stats", {}, pid);
   return Object.values(st).filter((s) => s.c - s.w * 1.5 >= 2).length;
@@ -411,8 +459,7 @@ function renderProfileButton() {
   const b = $("#profileBtn");
   b.textContent = initial(p.name);
   b.style.background = avatarColor(p.id);
-  b.title = `${p.name}: switch person`;
-  b.setAttribute("aria-label", `Current person: ${p.name}. Switch person`);
+  b.setAttribute("aria-label", `${p.name}: switch person and settings`);
   b.classList.toggle("synced", !!p.uid);
 }
 
@@ -425,37 +472,42 @@ function syncSection() {
     <button class="linkbtn" data-act="signout">Sign out</button></div>`;
   return `<div class="syncbox">
     <button class="google" data-act="signin">Sign in with Google to sync</button>
-    <p class="muted">Keeps ${esc(p.name)}'s progress the same on your phone, laptop and other devices. Optional; everything works without it.</p></div>`;
+    <p class="muted">Keeps ${esc(p.name)}'s progress and open practice sessions the same on all your devices. Optional; everything works without it.</p></div>`;
 }
 
 function openProfiles() {
   const sh = $("#sheet");
   const p = profile();
-  sh.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="Choose who's studying">
+  sh.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="People and settings">
+    <div class="grab"></div>
     <h2>Who's studying?</h2>
-    <p class="sub">Each person has their own quiz progress, saved phrases and trip date.</p>
     <div class="plist">${profiles.map((x) => `
       <button class="prow ${x.id === activeId ? "on" : ""}" data-pid="${x.id}">
         <span class="avatar" style="background:${avatarColor(x.id)}">${esc(initial(x.name))}</span>
-        <span class="pname">${esc(x.name)}<small>${knownCount(x.id)} ${knownCount(x.id) === 1 ? "item" : "items"} known${x.uid ? " · ☁️ synced" : ""}</small></span>
-        ${x.id === activeId ? `<span class="check">✓</span>` : ""}
+        <span class="pname">${esc(x.name)}<small>${plural(knownCount(x.id), "item")} known${x.uid ? " · ☁️ synced" : ""}</small></span>
+        ${x.id === activeId ? icon("check", "check") : ""}
       </button>`).join("")}
     </div>
     <button class="addp" data-act="add">＋ Add a person</button>
-    <div class="pactions">
-      <button class="linkbtn" data-act="rename">Rename ${esc(p.name)}</button>
-      ${profiles.length > 1 ? `<button class="linkbtn danger" data-act="delete">Remove ${esc(p.name)}</button>` : ""}
-    </div>
     ${syncSection()}
-    <button class="next" data-act="close">Done</button>
+    <h3 class="sec">Settings for ${esc(p.name)}</h3>
+    <div class="settings">
+      <button data-act="trip"><span>Trip date</span><b>${esc(pstore.get("tripDate", null) || "Not set")}</b></button>
+      <button data-act="rename"><span>Rename</span><b>${esc(p.name)}</b></button>
+      <button data-act="reset"><span>Reset practice progress</span><b></b></button>
+      ${profiles.length > 1 ? `<button data-act="delete" class="danger"><span>Remove ${esc(p.name)} from this device</span><b></b></button>` : ""}
+    </div>
+    <button class="primary" data-act="close">Done</button>
   </div>`;
   sh.hidden = false;
+  requestAnimationFrame(() => sh.classList.add("open"));
   sh.onclick = async (e) => {
     if (e.target === sh) { closeProfiles(); return; }
     const row = e.target.closest("[data-pid]");
     if (row) { if (row.dataset.pid !== activeId) switchProfile(row.dataset.pid); else closeProfiles(); return; }
     const act = e.target.closest("[data-act]")?.dataset.act;
     if (act === "close") closeProfiles();
+    else if (act === "trip") { setTripDate(); openProfiles(); }
     else if (act === "add") {
       const name = prompt("Name of the person to add:");
       if (!name || !name.trim()) return;
@@ -466,7 +518,12 @@ function openProfiles() {
     } else if (act === "rename") {
       const name = prompt("New name:", p.name);
       if (!name || !name.trim()) return;
-      p.name = name.trim().slice(0, 30); saveProfiles(); renderProfileButton(); openProfiles();
+      p.name = name.trim().slice(0, 30); saveProfiles(); renderProfileButton(); openProfiles(); route();
+    } else if (act === "reset") {
+      if (!confirm(`Reset all of ${p.name}'s practice progress, levels and open sessions? Saved phrases are kept.`)) return;
+      pstore.set("resetAt", Date.now());
+      for (const k of ["stats", "progress", "activity", "sessions"]) pstore.set(k, {});
+      location.reload();
     } else if (act === "delete") {
       if (!confirm(`Remove ${p.name} and all their progress from this device?` + (p.uid ? " (Their synced copy in the cloud is kept.)" : ""))) return;
       if (p.uid && window.TN.sync) await window.TN.sync.signOut().catch(() => {});
@@ -475,14 +532,17 @@ function openProfiles() {
       switchProfile(profiles[0].id);
     } else if (act === "signin") {
       try { await window.TN.sync.signIn(); }
-      catch (err) { alert("Sign-in didn't work: " + (err.code || err.message) + (isIosStandalone() ? "\n\nOn iPhone, try signing in from Safari instead of the home-screen app." : "")); }
+      catch (err) { alert("Sign-in didn't work: " + (err.code || err.message) + (window.navigator.standalone ? "\n\nOn iPhone, try signing in from Safari instead of the home-screen app." : "")); }
     } else if (act === "signout") {
       if (confirm(`Stop syncing ${p.name}? Progress stays on this device.`)) await window.TN.sync.signOut();
     }
   };
 }
-const isIosStandalone = () => window.navigator.standalone === true;
-function closeProfiles() { $("#sheet").hidden = true; }
+function closeProfiles() {
+  const sh = $("#sheet");
+  sh.classList.remove("open");
+  setTimeout(() => { sh.hidden = true; }, 200);
+}
 
 // Used by sync.js
 window.TN = {
@@ -493,11 +553,14 @@ window.TN = {
   refresh() {
     for (const k in stats) delete stats[k];
     Object.assign(stats, pstore.get("stats", {}));
+    for (const k in activity) delete activity[k];
+    Object.assign(activity, pstore.get("activity", {}));
     favs.clear(); pstore.get("favs", []).forEach((f) => favs.add(f));
-    renderCountdown(); renderProfileButton();
-    if (!quiz && !document.activeElement?.matches?.("#search")) route();
+    window.Practice?.reload();
+    renderProfileButton();
+    const typing = document.activeElement?.matches?.("input");
+    if (!typing && !location.hash.startsWith("#s/")) route();
   },
-  // Called by sync.js when sign-in state changes.
   syncChanged() {
     renderProfileButton();
     if (!$("#sheet").hidden) openProfiles();
@@ -505,34 +568,47 @@ window.TN = {
 };
 
 // ---------- Router ----------
-const ROUTES = { kana: renderKana, phrases: renderPhrases, signs: renderSigns, mtg: renderMtg, quiz: () => (quiz ? null : renderQuizHome()) };
+const view = $("#view");
+const LEGACY = { kana: "learn/kana", phrases: "learn/phrases", signs: "learn/signs", mtg: "learn/mtg", quiz: "practice" };
+const TABS = ["home", "practice", "learn", "saved"];
 
 function route() {
-  const tab = (location.hash.slice(1) || "kana");
-  const fn = ROUTES[tab] || renderKana;
-  document.querySelectorAll(".tabbar a").forEach((a) => a.classList.toggle("active", a.dataset.tab === tab));
-  fn();
+  const [a = "home", b] = (location.hash.slice(1) || "home").split("/").map(decodeURIComponent);
+  if (LEGACY[a] && !b) { location.replace("#" + LEGACY[a]); return; }
+  const tab = TABS.includes(a) ? a : a === "s" ? "practice" : "home";
+  if (a !== "s" && !(a === "practice" && b)) window.lastPage = location.hash || "#home"; // where "exit" returns to
+  document.body.classList.toggle("focus", a === "s");
+  document.querySelectorAll(".tabbar a").forEach((x) => x.classList.toggle("active", x.dataset.tab === tab));
+  view.classList.remove("enter"); void view.offsetWidth; view.classList.add("enter");
+  if (a === "practice") b ? window.Practice.openDeck(b) : window.Practice.renderPractice();
+  else if (a === "s") window.Practice.renderSession(b);
+  else if (a === "learn") renderLearn(b);
+  else if (a === "saved") renderSaved();
+  else renderHome();
 }
 
-window.addEventListener("hashchange", () => { view.dataset.q = ""; quiz = null; route(); window.scrollTo(0, 0); });
-document.querySelectorAll(".tabbar a").forEach((a) => a.addEventListener("click", () => {
-  if (location.hash === a.getAttribute("href")) { view.dataset.q = ""; quiz = null; route(); window.scrollTo(0, 0); }
-}));
-view.addEventListener("click", (e) => {
-  const k = e.target.closest("[data-say]");
-  if (k) speak(k.dataset.say);
-});
-
-renderCountdown();
-renderProfileButton();
-$("#profileBtn").onclick = openProfiles;
-route();
-
-if ("serviceWorker" in navigator) {
-  const hadController = !!navigator.serviceWorker.controller;
-  let reloaded = false;
-  navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (hadController && !reloaded) { reloaded = true; location.reload(); } // pick up a new version
+function boot() {
+  renderProfileButton();
+  $("#profileBtn").onclick = openProfiles;
+  window.addEventListener("hashchange", () => { route(); window.scrollTo(0, 0); });
+  document.querySelectorAll(".tabbar a").forEach((a) => a.addEventListener("click", () => {
+    if (location.hash === a.getAttribute("href")) { route(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+  }));
+  view.addEventListener("click", (e) => {
+    if (onCardClick(e)) return;
+    const k = e.target.closest("[data-say]");
+    if (k) { speak(k.dataset.say); return; }
+    if (e.target.closest("[data-home=trip]")) setTripDate();
   });
-  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  route();
+
+  if ("serviceWorker" in navigator) {
+    const hadController = !!navigator.serviceWorker.controller;
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (hadController && !reloaded) { reloaded = true; location.reload(); } // pick up a new version
+    });
+    window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  }
 }
+document.addEventListener("DOMContentLoaded", boot);

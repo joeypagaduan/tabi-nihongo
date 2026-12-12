@@ -3,19 +3,24 @@
 A small, offline-friendly web app for learning enough Japanese for a trip: reading kana, getting by with survival phrases, and understanding common signs and menus.
 
 ## Features
-- **Kana:** hiragana and katakana charts (including dakuten and combinations). Tap a character to hear it. Colored dots show what you've mastered.
-- **Phrases:** around 100 survival phrases (basics, restaurant, trains & subway, getting around, shopping, hotel, emergency, numbers). Restaurant and train sections include short how-it-works guides. Each has audio, ★ to save it, and ⤢ to show it full screen to staff.
-- **Signs:** around 70 kanji and words you'll see at stations, in shops, on warnings and on menus. You can hide the meanings to test yourself.
-- **MagicCon:** a guide to MagicCon: Tokyo (May 14–16, 2027, Makuhari Messe) with directions and hours, plus phrases for playing and trading with Japanese players and Japanese Magic card terms.
-- **Quiz:** adaptive multiple choice (hiragana, katakana, signs, Magic terms, phrases, listening). Things you miss come back more often.
-- **Profiles:** tap the round avatar (top right) to switch people. Each person has their own quiz progress, saved phrases and trip date.
-- **Optional sync:** a profile can sign in with Google to keep its progress in sync across devices (Firebase Auth and Firestore). Without sign-in, everything stays on the device.
+- **Home:** greeting, trip countdown, daily goal ring, streak, "Continue" cards for unfinished practice, the next level to do, search across everything, and quick links.
+- **Practice:**
+  - **Path:** 20 levels in 4 stages (Survival basics → Reading kana → Getting by → Confident traveler). Pass a level (70%+) to unlock the next.
+  - **Situations:** restaurant, trains, shopping, hotel, directions, emergencies, and MagicCon packs.
+  - **Words:** about 90 common everyday words in 5 groups.
+  - **Drills:** hiragana, katakana, signs, listening, and review of your mistakes.
+  - **Difficulty grows per item:** multiple choice with reading hints → without hints → English to Japanese → listening → typing the romaji. Later stages start harder, and missed items come back at the end of a session as easier questions.
+  - **Resumable sessions:** every deck keeps its own session, saved after each answer, so several can be in progress at once and you can leave and come back.
+- **Learn:** reference for Kana, Phrases (with how-it-works guides for trains and restaurants), Words, Signs, and MagicCon.
+- **Saved:** starred items, with a full-screen "show to staff" mode.
+- **Profiles:** tap the avatar (top right) to switch people or change settings. Each person has their own progress, sessions, saved items and trip date.
+- **Optional sync:** a profile can sign in with Google to keep everything, including open sessions, in sync across devices (Firebase Auth and Firestore).
 - **Works offline:** a service worker caches everything. Use "Add to Home Screen" on your phone.
 
 Audio uses the browser's built-in Japanese text-to-speech. Progress is stored in `localStorage` on your device, per profile.
 
 ## Run locally
-No build step. Serve the folder:
+No build step. Plain HTML, CSS and JS (`app.js` core and views, `practice.js` practice engine, `sync.js` cloud sync, `data.js` content). Serve the folder:
 ```
 python3 -m http.server 8000
 ```
