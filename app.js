@@ -35,7 +35,7 @@ const profile = () => profiles.find((p) => p.id === activeId);
 const saveProfiles = () => store.set("profiles", profiles);
 
 // Keys that sync to the cloud when a profile is signed in.
-const SYNCED = ["favs", "stats", "tripDate", "sessions", "progress", "activity", "settings", "photo", "flight", "diet", "cards", "checklist", "plan", "knownLog", "hotels", "team"];
+const SYNCED = ["favs", "stats", "tripDate", "sessions", "progress", "activity", "settings", "photo", "flight", "diet", "cards", "checklist", "plan", "knownLog", "hotels", "team", "sayLog", "sayStats", "talk", "warmup"];
 const pstore = {
   get: (key, fallback, pid = activeId) => store.get(`p:${pid}:${key}`, fallback),
   set(key, val, pid = activeId) {
@@ -267,11 +267,11 @@ let lastUtterances = []; // keep references: iOS can garbage-collect a playing u
 let speakToken = 0;
 // speak(text, { then: [more text, said slowly], onend }) — onend runs once everything has been
 // said (never when it was cut off by something else speaking), with a timer in case iOS never says.
-function speak(text, { then = [], onend } = {}) {
+function speak(text, { then = [], onend, slow = false } = {}) {
   if (!("speechSynthesis" in window)) { onend?.(); return; }
   if (!jaVoice) pickVoice();
   window.Cheer?.unlock();
-  const token = ++speakToken, rate = SPEECH_RATES[settings.speechRate] || 0.85;
+  const token = ++speakToken, rate = slow ? SPEECH_RATES.slow * 0.9 : SPEECH_RATES[settings.speechRate] || 0.85;
   const mk = (t, r) => {
     const u = new SpeechSynthesisUtterance(speakable(t));
     u.lang = "ja-JP"; u.rate = r;
@@ -696,7 +696,9 @@ const TILES = [
   ["#learn/signs", "出", "Signs & menus", "Read what you see"],
   ["#learn/words", "語", "Common words", `${ALL_WORDS.length} everyday words`],
   ["#learn/mtg", "🃏", "MagicCon", "Tokyo · May 14–16"],
+  ["#talk", "chat", "Conversations", "Role-play trip moments"],
   ["#money", "¥", "Money", "Convert & read prices"],
+  ["#ear", "円", "Prices by ear", "Hear a price, type it"],
   ["#learn/kanji", "入", "Kanji for signs", `${ALL_KANJI.length} key characters`],
   ["#trip", "plane", "Trip planner", "Checklist & itinerary"],
   ["#practice/d-numbers", "数", "Numbers", "Prices, people, times"],
@@ -757,6 +759,7 @@ function renderHome() {
     </div>
     <div id="homeBody">
       ${installCard()}
+      ${window.Talk?.homeCard() || ""}
       ${window.Practice?.dueCard() || ""}
       ${open.filter((s) => s.deck !== "d-review").length ? `<h3 class="sec">Continue</h3><div class="hscroll">${open.filter((s) => s.deck !== "d-review").map(window.Practice.continueCard).join("")}</div>` : ""}
       ${next ? `<h3 class="sec">Up next</h3>
@@ -988,7 +991,8 @@ async function profileAction(act) {
   } else if (act === "reset") {
     if (!confirm(`Reset all of ${p.name}'s practice progress, levels and open sessions? Saved phrases and settings are kept.`)) return;
     pstore.set("resetAt", Date.now());
-    for (const k of ["stats", "progress", "activity", "sessions"]) pstore.set(k, {});
+    for (const k of ["stats", "progress", "activity", "sessions", "sayLog", "sayStats", "talk"]) pstore.set(k, {});
+    pstore.set("warmup", null);
     location.reload();
   } else if (act === "delete") {
     if (!confirm(`Remove ${p.name} and all their progress from this device?` + (p.uid ? " (Their synced copy in the cloud is kept.)" : ""))) return;
@@ -1429,7 +1433,7 @@ function route() {
   window.closeShow?.();
   const [a = "home", b] = (location.hash.slice(1) || "home").split("/").map(safeDecode);
   if (LEGACY[a] && !b) { location.replace("#" + LEGACY[a]); return; }
-  const tab = TABS.includes(a) ? a : a === "s" ? "practice" : "home";
+  const tab = TABS.includes(a) ? a : a === "s" || ["talk", "ear", "warmup"].includes(a) ? "practice" : "home";
   if (a !== "s" && !(a === "practice" && b)) window.lastPage = location.hash || "#home"; // where "exit" returns to
   document.body.classList.toggle("focus", a === "s");
   document.querySelectorAll(".tabbar a").forEach((x) => x.classList.toggle("active", EXPLORE_PAGES.includes(a) ? x.dataset.tab === "explore" : !["settings", "progress", "help"].includes(a) && x.dataset.tab === tab));
@@ -1447,6 +1451,9 @@ function route() {
   else if (a === "progress") window.renderProgress();
   else if (a === "explore") renderExplore();
   else if (a === "help") window.renderHelp();
+  else if (a === "talk") b ? window.Talk.renderTalk(b) : window.Talk.renderTalkList();
+  else if (a === "ear") window.Talk.renderEar(b);
+  else if (a === "warmup") window.Talk.renderWarmup();
   else if (a === "join") window.Team.openJoinLink(b);
   else renderHome();
 }

@@ -2,9 +2,24 @@
 // For every release: bump APP_VERSION and add an entry at the TOP of CHANGELOG
 // (minor version for new features, patch version for fixes).
 // The service worker reads this file too, so a new version also refreshes the offline cache.
-self.APP_VERSION = "1.18.0";
+self.APP_VERSION = "1.19.0";
 
 self.CHANGELOG = [
+  {
+    version: "1.19.0", date: "2026-12-13", title: "Conversations, prices by ear & daily warm-up",
+    added: [
+      "Conversations: role-play 5 trip moments out loud (card trading at MagicCon, konbini checkout, a ramen shop, hotel check-in, the train to MagicCon). They speak, you answer, and any natural answer counts",
+      "Prices by ear: hear a price in Japanese and type the number, in Easy, Medium and Hard, with a Slower button",
+      "Today's warm-up: about 2 minutes each day with your due reviews plus 3 phrases for today's plans (or the day's theme), using hear-it-then-say-it",
+      "Speaking on your progress page: words said right this week, your speaking streak, shadowing tries, and the items you find hardest to say",
+      "A “Speak & listen” section in Practice, and Conversations and Prices by ear in Explore",
+    ],
+    changed: [
+      "Your week on Home shows how many things you said right",
+      "Speaking stats sync between your devices",
+    ],
+    removed: [],
+  },
   {
     version: "1.18.0", date: "2026-12-13", title: "Shadowing & speaking feedback",
     added: [

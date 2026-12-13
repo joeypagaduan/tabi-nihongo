@@ -22,6 +22,42 @@
     }
     return best;
   }
+  // ---------- Speaking log ----------
+  // sayLog[day] = { n: attempts, ok: said right, sh: shadowing attempts };
+  // sayStats[id] = { c: said right, w: missed } per item, for "hardest to say".
+  function logSay(id, ok, shadow = false) {
+    const day = dayKey(), log = pstore.get("sayLog", {}), d = log[day] || { n: 0, ok: 0, sh: 0 };
+    d.n++; if (ok) d.ok++; if (shadow) d.sh++;
+    log[day] = d; pstore.set("sayLog", log);
+    if (!id) return;
+    const ss = pstore.get("sayStats", {}), x = ss[id] || { c: 0, w: 0 };
+    ok ? x.c++ : x.w++;
+    ss[id] = x; pstore.set("sayStats", ss);
+  }
+  // One answer toward today's goal (for activities outside practice sessions).
+  function countAnswer() {
+    const day = dayKey(), before = activity[day] || 0;
+    activity[day] = before + 1;
+    pstore.set("activity", activity);
+    if (before < settings.dailyGoal && before + 1 >= settings.dailyGoal) setTimeout(() => window.Celebrate?.celebrateGoal(), 250);
+  }
+  function sayWeek() {
+    const log = pstore.get("sayLog", {});
+    const days = lastDays(7).map((p) => ({ ...p, s: log[p.key] || { n: 0, ok: 0, sh: 0 } }));
+    let streak = 0;
+    const d = new Date();
+    if (!log[dayKey(d)]?.n) d.setDate(d.getDate() - 1);
+    while (log[dayKey(d)]?.n) { streak++; d.setDate(d.getDate() - 1); }
+    return { days, n: days.reduce((t, p) => t + p.s.n, 0), ok: days.reduce((t, p) => t + p.s.ok, 0), sh: days.reduce((t, p) => t + p.s.sh, 0), streak };
+  }
+  // Items you miss most when saying them (and haven't since got right more often).
+  function hardestToSay(n = 5) {
+    const ss = pstore.get("sayStats", {});
+    return Object.entries(ss).filter(([id, x]) => ITEMS.has(id) && x.w > 0 && x.w >= x.c * 0.5)
+      .sort((a, b) => (b[1].w - b[1].c * 0.5) - (a[1].w - a[1].c * 0.5)).slice(0, n)
+      .map(([id, x]) => ({ it: ITEMS.get(id), ...x }));
+  }
+
   const knownNow = () => Object.keys(stats).filter((id) => ITEMS.has(id) && mastery(id) >= 2).length;
 
   // Remember how many items were known each day, so the recap can show what you learned this week.
@@ -72,14 +108,30 @@
     if (!total && !last && !Object.keys(activity).length) return "";
     const met = week.filter((p) => p.n >= settings.dailyGoal).length;
     const diff = last ? Math.round(((total - last) / last) * 100) : null;
+    const sw = sayWeek();
     return `<h3 class="sec">Your week</h3>
       <a class="weekcard" href="#progress">
         <div class="wk-text">
           <b>${total.toLocaleString()} answers</b>
           <small>${met} of 7 days goal met${diff !== null ? ` · ${diff >= 0 ? "▲" : "▼"} ${Math.abs(diff)}% vs last week` : ""}</small>
+          ${sw.ok ? `<small>${icon("mic", "inl")} ${sw.ok} said right${sw.streak > 1 ? ` · ${sw.streak}-day speaking streak` : ""}</small>` : ""}
         </div>
         ${weekChart(false)}
       </a>`;
+  }
+
+  function speakingHtml(tile) {
+    const sw = sayWeek();
+    if (!sw.n && !Object.keys(pstore.get("sayLog", {})).length) return "";
+    const hard = hardestToSay();
+    return `<h3 class="sec">Speaking</h3>
+      <div class="ptiles">
+        ${tile(sw.ok, "said right this week", sw.n ? `${Math.round((sw.ok / sw.n) * 100)}% of ${sw.n} tries` : "")}
+        ${tile(sw.streak, "day speaking streak", "Say anything, any day")}
+        ${tile(sw.sh, "shadowing tries", "Hear it, then repeat")}
+      </div>
+      ${hard.length ? `<h3 class="sec">Hardest to say <small class="secnote">tap the mic to try again</small></h3>
+        <div class="list">${hard.map(({ it }) => itemCard(it, { showCat: true })).join("")}</div>` : ""}`;
   }
 
   function renderProgress() {
@@ -108,6 +160,7 @@
         ${tile(due, "reviews due", due ? "Tap to review" : "All caught up", due ? "#practice/d-review" : "")}
         ${tile(`${window.Practice?.levelsPassed?.() ?? 0}/20`, "levels complete")}
       </div>
+      ${speakingHtml(tile)}
       <h3 class="sec">Last 8 weeks</h3>
       <div class="spanel pad">${barChart(weeks, {
         tall: true, label: "Answers per week",
@@ -119,5 +172,5 @@
   }
 
   window.renderProgress = renderProgress;
-  window.Progress = { homeCard, logKnown };
+  window.Progress = { homeCard, logKnown, logSay, countAnswer, sayWeek, hardestToSay };
 })();
