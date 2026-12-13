@@ -35,7 +35,7 @@ const profile = () => profiles.find((p) => p.id === activeId);
 const saveProfiles = () => store.set("profiles", profiles);
 
 // Keys that sync to the cloud when a profile is signed in.
-const SYNCED = ["favs", "stats", "tripDate", "sessions", "progress", "activity", "settings", "photo", "flight", "diet", "cards"];
+const SYNCED = ["favs", "stats", "tripDate", "sessions", "progress", "activity", "settings", "photo", "flight", "diet", "cards", "checklist", "plan", "knownLog"];
 const pstore = {
   get: (key, fallback, pid = activeId) => store.get(`p:${pid}:${key}`, fallback),
   set(key, val, pid = activeId) {
@@ -57,7 +57,7 @@ function switchProfile(id) {
 
 const ui = Object.assign({
   script: "hira", romaji: true, learn: "phrases", practiceTab: "path",
-  phraseCat: "Basics", wordCat: "Essentials", slangCat: "Reactions", signCat: "Doors & facilities", mtgCat: "MagicCon Tokyo", maskSigns: false,
+  phraseCat: "Basics", wordCat: "Essentials", slangCat: "Reactions", kanjiCat: "Entrances & directions", signCat: "Doors & facilities", mtgCat: "MagicCon Tokyo", maskSigns: false,
 }, pstore.get("ui", {}));
 const saveUi = () => pstore.set("ui", ui);
 const favs = new Set(pstore.get("favs", []));
@@ -200,7 +200,9 @@ const ALL_MTG = fromTable(MTG, "m:", "mtg");
 const ALL_WORDS = Object.entries(WORDS).flatMap(([cat, list]) =>
   list.map(([ja, kana, ro, en, note]) => add({ id: "w:" + ja, kind: "word", cat, ja, kana, ro, en, note })));
 const ALL_SLANG = fromTable(SLANG, "sl:", "slang");
-const REFERENCE = [...ALL_WORDS, ...ALL_PHRASES, ...ALL_SLANG, ...ALL_SIGNS, ...ALL_MTG];
+const ALL_KANJI = Object.entries(KANJI).flatMap(([cat, list]) =>
+  list.map(([ja, kana, ro, en, note]) => add({ id: "k:" + ja, kind: "kanji", cat, ja, kana, ro, en, note })));
+const REFERENCE = [...ALL_WORDS, ...ALL_PHRASES, ...ALL_SLANG, ...ALL_SIGNS, ...ALL_KANJI, ...ALL_MTG];
 
 // ---------- Mastery ----------
 const itemScore = (id) => { const s = stats[id]; return s ? s.c - s.w * 1.5 : 0; };
@@ -568,6 +570,8 @@ const TILES = [
   ["#learn/words", "語", "Common words", `${ALL_WORDS.length} everyday words`],
   ["#learn/mtg", "🃏", "MagicCon", "Tokyo · May 14–16"],
   ["#money", "¥", "Money", "Convert & read prices"],
+  ["#learn/kanji", "入", "Kanji for signs", `${ALL_KANJI.length} key characters`],
+  ["#trip", "plane", "Trip planner", "Checklist & itinerary"],
   ["#practice/d-numbers", "数", "Numbers", "Prices, people, times"],
   ["#learn/slang", "😎", "Slang", "Talk like a friend"],
   ["#settings/share", "share", "Share the app", "Link or QR code"],
@@ -608,6 +612,7 @@ function renderHome() {
       <input id="gsearch" type="search" placeholder="Search phrases, words, signs…" autocomplete="off">
     </label>
     <div id="homeBody">
+      ${installCard()}
       ${window.Practice?.dueCard() || ""}
       ${open.filter((s) => s.deck !== "d-review").length ? `<h3 class="sec">Continue</h3><div class="hscroll">${open.filter((s) => s.deck !== "d-review").map(window.Practice.continueCard).join("")}</div>` : ""}
       ${next ? `<h3 class="sec">Up next</h3>
@@ -617,6 +622,7 @@ function renderHome() {
             <span>${nextOpen ? `Resume · ${nextOpen.i} of ${nextOpen.qs.length} done` : esc(next.sub)}</span></span>
           <span class="upgo">${icon("play")}</span>
         </a>` : ""}
+      ${window.Progress?.homeCard() || ""}
       <h3 class="sec">Explore</h3>
       <div class="tiles">${TILES.map(([href, ic, t, d]) => `
         <a class="tile" href="${href}">
@@ -640,7 +646,7 @@ function renderHome() {
 }
 
 // ---------- Learn ----------
-const LEARN_TABS = [["kana", "Kana"], ["phrases", "Phrases"], ["words", "Words"], ["slang", "Slang"], ["signs", "Signs"], ["mtg", "MagicCon"]];
+const LEARN_TABS = [["kana", "Kana"], ["phrases", "Phrases"], ["words", "Words"], ["slang", "Slang"], ["signs", "Signs"], ["kanji", "Kanji"], ["mtg", "MagicCon"]];
 
 function renderLearn(section) {
   if (!LEARN_TABS.some(([k]) => k === section)) section = ui.learn;
@@ -658,6 +664,8 @@ function renderLearn(section) {
     sub: "The most useful everyday words. Practice them under Practice → Common words." });
   else if (section === "signs") renderList(body, { items: ALL_SIGNS, cats: Object.keys(SIGNS), catKey: "signCat", maskable: true,
     sub: "Kanji you'll see at stations, in shops and on menus." });
+  else if (section === "kanji") renderList(body, { items: ALL_KANJI, cats: Object.keys(KANJI), catKey: "kanjiCat",
+    sub: `${ALL_KANJI.length} kanji that unlock most signs. Practice them under Practice → Drills.` });
   else if (section === "slang") renderList(body, { items: ALL_SLANG, cats: Object.keys(SLANG), catKey: "slangCat",
     sub: "Casual Japanese for friends and fellow players. Friendly, nothing rude." });
   else if (section === "mtg") renderList(body, { items: ALL_MTG, cats: Object.keys(MTG), catKey: "mtgCat",
@@ -1127,6 +1135,44 @@ function settingsAbout(body) {
     <p class="fine">Magic: The Gathering and MagicCon are trademarks of Wizards of the Coast. Tabi Nihongo is a fan-made study aid and is not affiliated with or endorsed by Wizards of the Coast. Event details may change; check the official MagicCon site.</p>`;
 }
 
+// ---------- Install ("Add to Home Screen") ----------
+let installPrompt = null; // Chrome/Edge/Android: the browser's own install dialog
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  installPrompt = e;
+  if (location.hash === "" || location.hash === "#home") route();
+});
+window.addEventListener("appinstalled", () => { installPrompt = null; store.set("installTip", "done"); toast("Installed. Open it from your home screen."); route(); });
+const isInstalled = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const isPhone = () => matchMedia("(pointer: coarse)").matches;
+
+function installSteps() {
+  if (installPrompt) return `<button class="primary" data-install="go">${icon("download")} Install Tabi Nihongo</button>`;
+  if (isIOS()) return `<ol class="isteps"><li>Tap the <b>Share</b> button ${icon("share")} in the browser bar</li><li>Scroll down and tap <b>Add to Home Screen</b></li><li>Tap <b>Add</b></li></ol>`;
+  return `<ol class="isteps"><li>Open the browser menu <b>⋮</b></li><li>Tap <b>Install app</b> or <b>Add to Home screen</b></li></ol>`;
+}
+function installCard() {
+  if (isInstalled() || store.get("installTip", null) || !(isPhone() || installPrompt)) return "";
+  return `<div class="installcard">
+    <div class="ic-top"><span class="ic-logo jp">旅</span><div><b>Add Tabi Nihongo to your home screen</b>
+      <small>It opens full screen like an app and works offline in Japan.</small></div></div>
+    ${installSteps()}
+    <button class="linkbtn" data-install="dismiss">Not now</button>
+  </div>`;
+}
+async function onInstallClick(act) {
+  if (act === "dismiss") { store.set("installTip", "dismissed"); route(); toast("You can install it anytime from Settings → Share"); }
+  else if (act === "go" && installPrompt) {
+    installPrompt.prompt();
+    const { outcome } = await installPrompt.userChoice.catch(() => ({}));
+    installPrompt = null;
+    if (outcome === "accepted") store.set("installTip", "done");
+    route();
+  }
+}
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-install]"); if (b) onInstallClick(b.dataset.install); });
+
 function settingsShare(body) {
   body.innerHTML = `
     <div class="sharecard">
@@ -1140,7 +1186,10 @@ function settingsShare(body) {
       <button class="${navigator.share ? "secondary" : "primary"}" data-share="copy">${icon("copy")} Copy link</button>
       <button class="secondary" data-share="full">${icon("qr")} Show QR code full screen</button>
       <a class="secondary" href="qr.svg" download="tabi-nihongo-qr.svg">${icon("download")} Download QR code</a>
-    </div>`;
+    </div>
+    <h3 class="sec">Install on this device</h3>
+    <div class="spanel pad">${isInstalled() ? `<p class="okline">${icon("check")} Installed. You're using the app version.</p>`
+      : `<p class="muted" style="margin:0 0 10px">Add it to your home screen so it opens full screen and works offline.</p>${installSteps()}`}</div>`;
   body.onclick = async (e) => {
     const act = e.target.closest("[data-share]")?.dataset.share;
     if (act === "native") {
@@ -1204,7 +1253,7 @@ function route() {
   const tab = TABS.includes(a) ? a : a === "s" ? "practice" : "home";
   if (a !== "s" && !(a === "practice" && b)) window.lastPage = location.hash || "#home"; // where "exit" returns to
   document.body.classList.toggle("focus", a === "s");
-  document.querySelectorAll(".tabbar a").forEach((x) => x.classList.toggle("active", !["settings", "show", "money"].includes(a) && x.dataset.tab === tab));
+  document.querySelectorAll(".tabbar a").forEach((x) => x.classList.toggle("active", !["settings", "show", "money", "trip", "progress"].includes(a) && x.dataset.tab === tab));
   $("#settingsBtn").classList.toggle("on", a === "settings");
   view.classList.remove("enter"); void view.offsetWidth; view.classList.add("enter");
   requestAnimationFrame(() => view.querySelector(".seg-scroll .segtab.on")?.scrollIntoView({ inline: "center", block: "nearest" }));
@@ -1215,6 +1264,8 @@ function route() {
   else if (a === "settings") renderSettings(b);
   else if (a === "show") window.renderShow(b);
   else if (a === "money") window.renderMoney();
+  else if (a === "trip") window.renderTrip(b);
+  else if (a === "progress") window.renderProgress();
   else renderHome();
 }
 

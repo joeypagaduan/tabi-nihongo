@@ -20,6 +20,10 @@ A small, offline-friendly web app for learning enough Japanese for a trip: readi
 - **Getting to MagicCon:** step-by-step Tokyo Station → Kaihin-Makuhari → Makuhari Messe, with station words and a practice deck.
 - **Money:** yen converter (live rate when online, offline fallback), tax calculator, price-tag words, coins & notes.
 - **Numbers drills:** prices, 〜人, 〜つ, 〜時/分, 〜枚, 〜番線.
+- **Kanji for signs:** 40 sign kanji with readings and real-sign examples, plus drills.
+- **Trip planner:** pre-trip checklist (with your own items) and a day-by-day itinerary with the MagicCon schedule; synced.
+- **Weekly progress:** answers per day vs goal, 8-week totals, streaks, items known, reviews due.
+- **Install tip:** Add-to-Home-Screen instructions (or one-tap install) on Home and in Settings → Share.
 - **Spaced review:** missed items return after 1, 3, 7, 14, 30, 60 days; "Due today" on Home.
 - **Flight countdown:** set departure date, time and time zone; Home shows days left or a live timer (days + h:m:s, or total h:m:s).
 - **Profile photos:** add, crop and sync a photo per person (Settings → Profile).

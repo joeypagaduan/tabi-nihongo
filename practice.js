@@ -102,6 +102,10 @@
     { id: "d-signs", icon: "出", title: "Signs & menus", sub: "Every sign in the app", items: () => ALL_SIGNS },
     { id: "d-listen", icon: "🔊", title: "Listening", sub: "Hear it, pick the meaning", items: () => [...ALL_WORDS, ...ALL_SLANG, ...ALL_PHRASES.filter((p) => p.cat !== "Numbers")], type: "listen" },
     { id: "d-review", icon: "↺", title: "Due for review", items: reviewItems },
+    { id: "d-kanji", icon: "入", title: "Kanji for signs", sub: "What does it mean?", items: () => ALL_KANJI },
+    { id: "d-kanji-dir", icon: "口", title: "Kanji: exits & directions", items: () => cat(ALL_KANJI, "Entrances & directions")() },
+    { id: "d-kanji-rules", icon: "禁", title: "Kanji: rules & warnings", items: () => cat(ALL_KANJI, "Rules & warnings")() },
+    { id: "d-kanji-station", icon: "駅", title: "Kanji: stations & shops", items: () => [...cat(ALL_KANJI, "Stations & transport")(), ...cat(ALL_KANJI, "Shops & places")()] },
     { id: "d-numbers", icon: "数", title: "Numbers mix", sub: "Prices, people, times, cards", items: () => NUMBERS.all },
     { id: "d-num-prices", icon: "円", title: "Prices", sub: "Hear and read yen", items: () => NUMBERS.prices },
     { id: "d-num-people", icon: "人", title: "People & things", sub: "ひとり, ふたり, ひとつ…", items: () => [...NUMBERS.people, ...NUMBERS.things] },
@@ -136,7 +140,7 @@
   // Difficulty comes from how well you know the item, never below the deck's floor:
   // 0 choose meaning (with reading hints) → 1 choose meaning → 2 English to Japanese → 3 listening → 4 type romaji
   const TYPES = ["recog", "recog", "reverse", "listen", "type"];
-  const typable = (it) => !/[/_＿]/.test(it.ro) && canon(it.ro).length <= 18;
+  const typable = (it) => it.kind !== "kanji" && !/[/_＿]/.test(it.ro) && canon(it.ro).length <= 18;
 
   function optionField(it, type) {
     if (type === "recog") return it.kind === "kana" ? "ro" : "en";
@@ -161,7 +165,7 @@
   function makeQ(it, deck, pool, forced) {
     const diff = Math.min(4, Math.max(itemLevel(it.id), deck.floor));
     let type = forced || deck.type || TYPES[diff];
-    if (type === "listen" && !canSpeak()) type = "reverse";
+    if (type === "listen" && (!canSpeak() || it.kind === "kanji")) type = "reverse"; // a lone kanji has several readings
     if (type === "type" && !typable(it)) type = "reverse";
     const q = { id: it.id, type, diff, hint: !forced && diff === 0 };
     if (type === "type") q.answer = it.ro;
@@ -311,6 +315,7 @@
     const before = activity[day] || 0;
     activity[day] = before + 1;
     pstore.set("activity", activity);
+    window.Progress?.logKnown();
     // Missed items come back at the end, as an easier question.
     if (!ok && s.retries < MAX_RETRIES) {
       s.retries++;
@@ -495,5 +500,5 @@
     else if (e.key === "Enter" && !e.target.closest?.("button, a")) $("[data-p=next]")?.click(); // focused buttons handle Enter themselves
   });
 
-  window.Practice = { renderPractice, openDeck, renderSession, openSessions, openFor, continueCard, nextLevel, reload, canon, DECKS, dueCard, dueCount };
+  window.Practice = { renderPractice, openDeck, renderSession, openSessions, openFor, continueCard, nextLevel, reload, canon, DECKS, dueCard, dueCount, levelsPassed: () => PATH.filter((l) => passed(l.id)).length };
 })();

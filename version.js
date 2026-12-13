@@ -2,9 +2,24 @@
 // For every release: bump APP_VERSION and add an entry at the TOP of CHANGELOG
 // (minor version for new features, patch version for fixes).
 // The service worker reads this file too, so a new version also refreshes the offline cache.
-self.APP_VERSION = "1.9.1";
+self.APP_VERSION = "1.10.0";
 
 self.CHANGELOG = [
+  {
+    version: "1.10.0", date: "2026-12-12", title: "Kanji, trip planner, install & weekly recap",
+    added: [
+      "Kanji for signs (Learn → Kanji): 40 kanji you'll see at stations, shops and on warnings, each with readings and an example from a real sign, plus a short guide",
+      "Four kanji drills in Practice → Drills",
+      "Trip planner (Home → Trip planner): a pre-trip checklist (before you go, packing, when you land) you can add your own items to, and a day-by-day itinerary with a one-tap MagicCon schedule. Both sync across devices",
+      "Install tip: a card on Home explaining how to add the app to your home screen (with a one-tap Install button where the browser supports it). Also in Settings → Share",
+      "Weekly progress (Home → Your week): answers per day with your goal line, last 8 weeks, days goal met, streak and best streak, items known and learned this week, reviews due and levels complete",
+      "Kanji for signs and Trip planner tiles on Home",
+    ],
+    changed: [
+      "Search on Home now includes kanji",
+    ],
+    removed: [],
+  },
   {
     version: "1.9.1", date: "2026-12-12", title: "Faster updates & live sync",
     added: [

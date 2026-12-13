@@ -705,3 +705,106 @@ SIGNS["Prices & money"] = [
   ["お釣り", "otsuri", "Change (money back)"],
   ["レシート", "reshīto", "Receipt"],
 ];
+
+// ---------- Kanji for signs ----------
+// [kanji, readings (kana), readings (romaji), meaning, example on signs]
+const KANJI = {
+  "Entrances & directions": [
+    ["入", "いり・にゅう", "iri / nyū", "Enter", "入口 (iriguchi): entrance"],
+    ["出", "で・しゅつ", "de / shutsu", "Exit, leave", "出口 (deguchi): exit"],
+    ["口", "くち・ぐち", "kuchi / guchi", "Mouth, opening", "改札口 (kaisatsuguchi): ticket gate"],
+    ["東", "ひがし・とう", "higashi / tō", "East", "東口 (higashiguchi): East Exit"],
+    ["西", "にし・せい", "nishi / sei", "West", "西口 (nishiguchi): West Exit"],
+    ["南", "みなみ・なん", "minami / nan", "South", "南口 (minamiguchi): South Exit"],
+    ["北", "きた・ほく", "kita / hoku", "North", "北口 (kitaguchi): North Exit"],
+    ["中", "なか・ちゅう", "naka / chū", "Middle, inside", "中央口 (chūōguchi): Central Exit"],
+    ["上", "うえ・のぼ", "ue / nobo", "Up, above", "上り (nobori): trains toward central Tokyo"],
+    ["下", "した・くだ", "shita / kuda", "Down, below", "下り (kudari): trains away from central Tokyo"],
+    ["右", "みぎ", "migi", "Right"],
+    ["左", "ひだり", "hidari", "Left"],
+  ],
+  "Rules & warnings": [
+    ["禁", "きん", "kin", "Forbidden", "禁煙 (kin'en): no smoking"],
+    ["止", "し・と", "shi / to", "Stop", "立入禁止 (tachiiri kinshi): keep out"],
+    ["注", "ちゅう", "chū", "Pour, attention", "注意 (chūi): caution"],
+    ["危", "き・あぶ", "ki / abu", "Danger", "危険 (kiken): danger"],
+    ["押", "お", "o", "Push", "押す (osu): push (on doors)"],
+    ["引", "ひ", "hi", "Pull", "引く (hiku): pull (on doors)"],
+    ["開", "かい・あ", "kai / a", "Open", "開 on an elevator button: open doors"],
+    ["閉", "へい・し", "hei / shi", "Close, closed", "閉 on an elevator button: close doors"],
+    ["無", "む", "mu", "None, without", "無料 (muryō): free of charge"],
+    ["料", "りょう", "ryō", "Fee, materials", "料金 (ryōkin): fare, price"],
+  ],
+  "Stations & transport": [
+    ["駅", "えき", "eki", "Station", "駅員 (ekiin): station staff"],
+    ["線", "せん", "sen", "Line, track", "京葉線 (Keiyō-sen), 1番線 (ichi-bansen): platform 1"],
+    ["番", "ばん", "ban", "Number (in order)", "番線 (bansen): platform number"],
+    ["電", "でん", "den", "Electric", "電車 (densha): train"],
+    ["車", "しゃ・くるま", "sha / kuruma", "Vehicle, car", "駐車場 (chūshajō): parking lot"],
+    ["乗", "の・じょう", "no / jō", "Ride, board", "乗り場 (noriba): boarding area"],
+    ["券", "けん", "ken", "Ticket", "券売機 (kenbaiki): ticket machine"],
+    ["行", "い・こう", "i / kō", "Go", "蘇我行き (Soga-yuki): bound for Soga"],
+  ],
+  "Shops & places": [
+    ["男", "おとこ・だん", "otoko / dan", "Man", "On restroom doors: men's"],
+    ["女", "おんな・じょ", "onna / jo", "Woman", "On restroom doors: women's"],
+    ["営", "えい", "ei", "Run a business", "営業中 (eigyōchū): open for business"],
+    ["業", "ぎょう", "gyō", "Business, work", "営業時間 (eigyō jikan): opening hours"],
+    ["休", "きゅう・やす", "kyū / yasu", "Rest", "定休日 (teikyūbi): regular day closed"],
+    ["売", "ばい・う", "bai / u", "Sell", "売り場 (uriba): sales floor, 売切 (urikire): sold out"],
+    ["階", "かい", "kai", "Floor", "2階 (nikai): 2nd floor"],
+    ["案", "あん", "an", "Plan, idea", "案内 (annai): information"],
+    ["円", "えん", "en", "Yen, circle", "500円: ¥500"],
+    ["月", "げつ・つき", "getsu / tsuki", "Moon, month", "月曜日 (getsuyōbi): Monday"],
+  ],
+};
+
+GUIDES["Entrances & directions"] = {
+  title: "How to read signs with a few kanji",
+  html: `
+<ul>
+  <li>Most signs are two-kanji words built from the pieces below. Learn the pieces and you can decode words you've never seen: <b>入</b> + <b>口</b> = 入口 (entrance), <b>出</b> + <b>口</b> = 出口 (exit).</li>
+  <li>Each kanji has more than one reading. The card shows the ones you'll meet on signs, and the example shows which one is used.</li>
+  <li>In practice you only need to <b>recognize</b> them, not write them. The Kanji drills ask what a kanji means.</li>
+</ul>`,
+};
+
+// ---------- Pre-trip checklist ----------
+// [id, text, detail?]
+const CHECKLIST = {
+  "Before you go": [
+    ["passport", "Passport valid for your whole stay"],
+    ["vjw", "Fill in Visit Japan Web", "Online form for immigration and customs. You get QR codes to show on arrival."],
+    ["insurance", "Travel insurance"],
+    ["bank", "Tell your bank and card company you're traveling"],
+    ["esim", "eSIM or pocket Wi-Fi for Japan"],
+    ["meds", "Check your medicines are allowed in Japan", "Some US cold medicines (like pseudoephedrine) aren't. Bring prescriptions in original packaging."],
+    ["hotel", "Hotels booked (near Kaihin-Makuhari fills fast)"],
+    ["badge", "MagicCon badge confirmation email saved"],
+    ["offline", "Open this app once on Wi-Fi so it works offline"],
+  ],
+  "Pack": [
+    ["cash", "Some yen in cash", "Small shops and shrines are often cash only."],
+    ["coinpurse", "Coin purse (you'll collect lots of coins)"],
+    ["plug", "Plug adapter if you have 3-prong plugs", "Japan uses 2-pin Type A plugs like the US, at 100 V."],
+    ["battery", "Portable battery and charging cables"],
+    ["towel", "Small hand towel", "Many restrooms don't have paper towels or dryers."],
+    ["shoes", "Comfortable walking shoes (easy to slip off)"],
+    ["deck", "Decks, sleeves, dice and playmat"],
+    ["binder", "Trade binder"],
+    ["bag", "Small bag for trash", "Public trash cans are rare."],
+  ],
+  "When you land": [
+    ["suica", "Get a Suica or PASMO card (or add Suica to your phone)"],
+    ["atm", "Withdraw yen at a 7-Eleven or Japan Post ATM"],
+    ["route", "Check the route to Makuhari Messe (Learn → MagicCon → Getting there)"],
+    ["pickup", "Pick up your MagicCon badge (Thu 5/13, 12:00–18:00)"],
+  ],
+};
+// Suggested plan entries for MagicCon: [date, time, title, notes]
+const MAGICCON_PLAN = [
+  ["2027-05-13", "12:00", "Badge pickup", "Makuhari Messe, 12:00–18:00. Bring photo ID and the confirmation email."],
+  ["2027-05-14", "10:00", "MagicCon Tokyo, day 1", "10:00–22:00 (exhibit hall until 19:00)"],
+  ["2027-05-15", "09:00", "MagicCon Tokyo, day 2", "9:00–22:00 (exhibit hall until 19:00)"],
+  ["2027-05-16", "09:00", "MagicCon Tokyo, day 3", "9:00–18:00"],
+];
