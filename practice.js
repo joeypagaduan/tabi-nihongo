@@ -67,16 +67,40 @@
     { id: "w-all", icon: "語", title: "All common words", items: () => ALL_WORDS },
   ];
 
-  function reviewItems() {
-    return Object.entries(stats).filter(([id, s]) => s.w > 0 && ITEMS.has(id))
-      .sort((a, b) => itemScore(a[0]) - itemScore(b[0])).slice(0, 30).map(([id]) => ITEMS.get(id));
+  // ---------- Spaced review ----------
+  // Each item sits in a box. A miss sends it back to box 0 (see it again tomorrow);
+  // answering it correctly when it's due moves it up: 1 → 3 → 7 → 14 → 30 → 60 days.
+  const INTERVALS = [1, 3, 7, 14, 30, 60];
+  const addDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return dayKey(d); };
+  // Items missed before spaced review existed count as due.
+  const isDue = (s, today) => (s.due ? s.due <= today : s.w > 0);
+  function schedule(st, ok) {
+    const today = dayKey();
+    if (!ok) { st.b = 0; st.due = addDays(INTERVALS[0]); }
+    else if (!st.due) { st.b = 1; st.due = addDays(INTERVALS[1]); }
+    else if (st.due <= today) { st.b = Math.min((st.b || 0) + 1, INTERVALS.length - 1); st.due = addDays(INTERVALS[st.b]); }
+    else return; // practiced early: keep the schedule
+    st.t = Date.now();
   }
+  function dueItems() {
+    const today = dayKey();
+    return Object.entries(stats).filter(([id, s]) => ITEMS.has(id) && isDue(s, today))
+      .sort((a, b) => (a[1].due || "").localeCompare(b[1].due || "") || itemScore(a[0]) - itemScore(b[0]))
+      .map(([id]) => ITEMS.get(id));
+  }
+  const dueCount = () => dueItems().length;
+  function nextReview() {
+    const today = dayKey();
+    const days = Object.values(stats).map((s) => s.due).filter((d) => d && d > today).sort();
+    return days.length ? { day: days[0], count: days.filter((d) => d === days[0]).length } : null;
+  }
+  const reviewItems = dueItems;
   const DRILLS = [
     { id: "d-hira", icon: "あ", title: "Hiragana", sub: "All 104 characters", items: () => KANA_HIRA },
     { id: "d-kata", icon: "ア", title: "Katakana", sub: "All 104 characters", items: () => KANA_KATA },
     { id: "d-signs", icon: "出", title: "Signs & menus", sub: "Every sign in the app", items: () => ALL_SIGNS },
     { id: "d-listen", icon: "🔊", title: "Listening", sub: "Hear it, pick the meaning", items: () => [...ALL_WORDS, ...ALL_SLANG, ...ALL_PHRASES.filter((p) => p.cat !== "Numbers")], type: "listen" },
-    { id: "d-review", icon: "↺", title: "Review mistakes", sub: "Your 30 weakest items", items: reviewItems },
+    { id: "d-review", icon: "↺", title: "Due for review", items: reviewItems },
   ];
 
   const DECKS = {};
@@ -155,8 +179,10 @@
 
   function createSession(deck) {
     const pool = deck.items().filter(Boolean);
-    if (pool.length < 2) return null;
-    const qs = pickItems(pool, Math.min(SESSION_LEN, pool.length)).map((it) => makeQ(it, deck, pool));
+    if (pool.length < (deck.id === "d-review" ? 1 : 2)) return null;
+    // Review takes the most overdue items first; other decks mix new and weak items.
+    const picked = deck.id === "d-review" ? pool.slice(0, SESSION_LEN) : pickItems(pool, Math.min(SESSION_LEN, pool.length));
+    const qs = picked.map((it) => makeQ(it, deck, pool));
     qs.sort((a, b) => a.diff - b.diff); // ramp up within the session
     const now = Date.now();
     const s = { id: newId(), deck: deck.id, qs, i: 0, res: [], retries: 0, status: "open", createdAt: now, updatedAt: now };
@@ -273,6 +299,7 @@
     s.res[s.i] = { ok, given };
     const st = stats[it.id] || (stats[it.id] = { c: 0, w: 0 });
     ok ? st.c++ : st.w++;
+    if (!q.retry) schedule(st, ok); // second chances in the same session don't move the schedule
     pstore.set("stats", stats);
     const day = dayKey();
     const before = activity[day] || 0;
@@ -348,11 +375,30 @@
       if (!confirm(`Level ${deck.n} unlocks when you pass “${prev.title}”. Skip ahead anyway?`)) { location.replace("#practice"); return; }
     }
     const s = openFor(deckId) || createSession(deck);
-    if (!s) { toast(deckId === "d-review" ? "Nothing to review yet. Keep practicing!" : "Not enough items in this deck yet."); location.replace("#practice"); return; }
+    if (!s) { toast(deckId === "d-review" ? "Nothing due today. Come back tomorrow!" : "Not enough items in this deck yet."); location.replace("#practice"); return; }
     location.replace("#s/" + s.id);
   }
 
   // ---------- Practice home ----------
+  // "Due today" card for Home and Practice.
+  function dueCard() {
+    const n = dueCount();
+    if (!n) {
+      const nx = nextReview();
+      if (!nx) return "";
+      const when = nx.day === addDays(1) ? "tomorrow" : new Date(nx.day + "T12:00").toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
+      return `<p class="caughtup">${icon("check")} Reviews done. Next: ${plural(nx.count, "item")} ${when}.</p>`;
+    }
+    const s = openFor("d-review");
+    return `<h3 class="sec">Due today</h3>
+      <a class="upnext due" href="#practice/d-review">
+        <span class="upicon jp">↺</span>
+        <span class="uptext"><small>Spaced review</small><b>${plural(n, "item")} to review</b>
+          <span>${s ? `Resume · ${s.i} of ${s.qs.length} done` : "Bring them back before you forget"}</span></span>
+        <span class="upgo">${icon("play")}</span>
+      </a>`;
+  }
+
   function continueCard(s) {
     const deck = DECKS[s.deck];
     const done = s.i, total = s.qs.length;
@@ -377,7 +423,7 @@
     return `<a class="dtile" href="#practice/${d.id}">
       <span class="dic jp">${esc(d.icon)}</span>
       <b>${esc(d.title)}</b>
-      <small>${d.sub ? esc(d.sub) : `${items.length} items`}</small>
+      <small>${d.id === "d-review" ? (items.length ? `${items.length} due today` : "All caught up") : d.sub ? esc(d.sub) : `${items.length} items`}</small>
       ${open ? `<span class="badge">${open.i}/${open.qs.length}</span>` : best != null ? starsHtml(stars(best)) : ""}
       ${d.id === "d-review" ? "" : `<div class="bar"><i style="width:${items.length ? (known / items.length) * 100 : 0}%"></i></div>`}
     </a>`;
@@ -412,6 +458,7 @@
     view.innerHTML = `
       <h1 class="title">Practice</h1>
       <p class="sub">${passedCount}/${PATH.length} levels complete. Questions get harder as you learn each item.</p>
+      ${dueCard()}
       ${open.length ? `<h3 class="sec">Continue where you left off</h3><div class="hscroll">${open.map(continueCard).join("")}</div>` : ""}
       <nav class="seg-scroll">${PTABS.map(([k, l]) => `<button class="segtab ${k === tab ? "on" : ""}" data-ptab="${k}">${l}</button>`).join("")}</nav>
       <div id="ptab">${
@@ -442,5 +489,5 @@
     else if (e.key === "Enter" && !e.target.closest?.("button, a")) $("[data-p=next]")?.click(); // focused buttons handle Enter themselves
   });
 
-  window.Practice = { renderPractice, openDeck, renderSession, openSessions, openFor, continueCard, nextLevel, reload, canon, DECKS };
+  window.Practice = { renderPractice, openDeck, renderSession, openSessions, openFor, continueCard, nextLevel, reload, canon, DECKS, dueCard, dueCount };
 })();

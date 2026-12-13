@@ -35,7 +35,7 @@ const profile = () => profiles.find((p) => p.id === activeId);
 const saveProfiles = () => store.set("profiles", profiles);
 
 // Keys that sync to the cloud when a profile is signed in.
-const SYNCED = ["favs", "stats", "tripDate", "sessions", "progress", "activity", "settings", "photo", "flight"];
+const SYNCED = ["favs", "stats", "tripDate", "sessions", "progress", "activity", "settings", "photo", "flight", "diet", "cards"];
 const pstore = {
   get: (key, fallback, pid = activeId) => store.get(`p:${pid}:${key}`, fallback),
   set(key, val, pid = activeId) {
@@ -140,6 +140,11 @@ const ICON_PATHS = {
   speaker: '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>',
   star: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/>',
   expand: '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
+  back: '<path d="M19 12H5M11 18l-6-6 6-6"/>',
+  pencil: '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+  chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
+  showcard: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7 10h10M7 14h6"/>',
+  diet: '<path d="M7 3v8a2 2 0 0 0 4 0V3M9 11v10M17 21V3c-2 1.5-3 4-3 7s1 3 3 3"/>',
   close: '<path d="M18 6 6 18M6 6l12 12"/>',
   chevron: '<path d="m9 6 6 6-6 6"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
@@ -279,6 +284,8 @@ function onCardClick(e) {
 }
 
 function showBig(it) {
+  // Full-screen card with a reply pad for staff (show.js). Kana reading shown under kanji.
+  if (window.openShow) { openShow({ ja: it.ja.split(" → ")[0], ro: [it.kana && it.kana !== it.ja ? it.kana : "", it.ro].filter(Boolean).join(" · "), en: it.en }); return; }
   const o = $("#overlay");
   o.innerHTML = `<div class="big">${esc(it.ja.split(" → ")[0])}</div>
     ${it.kana ? `<div class="bigkana">${esc(it.kana)}</div>` : ""}
@@ -551,7 +558,9 @@ function phraseOfTheDay() {
 
 const TILES = [
   ["#practice", "practice", "Practice", "Levels, situations, drills"],
+  ["#show", "showcard", "Show cards", "Hand your phone to staff"],
   ["#learn/phrases", "book", "Phrasebook", "Say it, or show it"],
+  ["#show/diet", "diet", "Allergy & diet", "A card for restaurants"],
   ["#learn/kana", "あ", "Kana", "Hiragana & katakana"],
   ["#learn/signs", "出", "Signs & menus", "Read what you see"],
   ["#learn/words", "語", "Common words", `${ALL_WORDS.length} everyday words`],
@@ -595,7 +604,8 @@ function renderHome() {
       <input id="gsearch" type="search" placeholder="Search phrases, words, signs…" autocomplete="off">
     </label>
     <div id="homeBody">
-      ${open.length ? `<h3 class="sec">Continue</h3><div class="hscroll">${open.map(window.Practice.continueCard).join("")}</div>` : ""}
+      ${window.Practice?.dueCard() || ""}
+      ${open.filter((s) => s.deck !== "d-review").length ? `<h3 class="sec">Continue</h3><div class="hscroll">${open.filter((s) => s.deck !== "d-review").map(window.Practice.continueCard).join("")}</div>` : ""}
       ${next ? `<h3 class="sec">Up next</h3>
         <a class="upnext" href="#practice/${next.id}">
           <span class="upicon jp">${esc(next.icon)}</span>
@@ -1157,12 +1167,13 @@ const LEGACY = { kana: "learn/kana", phrases: "learn/phrases", signs: "learn/sig
 const TABS = ["home", "practice", "learn", "saved"];
 
 function route() {
+  window.closeShow?.();
   const [a = "home", b] = (location.hash.slice(1) || "home").split("/").map(decodeURIComponent);
   if (LEGACY[a] && !b) { location.replace("#" + LEGACY[a]); return; }
   const tab = TABS.includes(a) ? a : a === "s" ? "practice" : "home";
   if (a !== "s" && !(a === "practice" && b)) window.lastPage = location.hash || "#home"; // where "exit" returns to
   document.body.classList.toggle("focus", a === "s");
-  document.querySelectorAll(".tabbar a").forEach((x) => x.classList.toggle("active", a !== "settings" && x.dataset.tab === tab));
+  document.querySelectorAll(".tabbar a").forEach((x) => x.classList.toggle("active", a !== "settings" && a !== "show" && x.dataset.tab === tab));
   $("#settingsBtn").classList.toggle("on", a === "settings");
   view.classList.remove("enter"); void view.offsetWidth; view.classList.add("enter");
   requestAnimationFrame(() => view.querySelector(".seg-scroll .segtab.on")?.scrollIntoView({ inline: "center", block: "nearest" }));
@@ -1171,6 +1182,7 @@ function route() {
   else if (a === "learn") renderLearn(b);
   else if (a === "saved") renderSaved();
   else if (a === "settings") renderSettings(b);
+  else if (a === "show") window.renderShow(b);
   else renderHome();
 }
 
