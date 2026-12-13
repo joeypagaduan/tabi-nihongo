@@ -792,3 +792,52 @@ body.showing { overflow: hidden; }
 .caughtup .i { color: #16a34a; width: 18px; height: 18px; }
 .secondary.danger { color: #dc2626; }
 #showBody .primary + .fine { margin-top: 12px; }
+
+/* ---------- Getting there steps ---------- */
+.guide-body ol.steps { padding-left: 0; list-style: none; counter-reset: step; margin: 4px 0 12px; }
+.guide-body ol.steps li { counter-increment: step; position: relative; padding: 0 0 12px 38px; line-height: 1.55; }
+.guide-body ol.steps li::before {
+  content: counter(step); position: absolute; left: 0; top: 0; width: 26px; height: 26px; border-radius: 50%;
+  background: var(--accent); color: #fff; font-weight: 800; font-size: .8rem; display: grid; place-items: center;
+}
+
+/* ---------- Money ---------- */
+.conv { display: grid; gap: 4px; }
+.cfield { display: grid; gap: 6px; font-size: .8rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.cfield select { font: inherit; text-transform: none; letter-spacing: 0; font-weight: 700; color: var(--muted); background: none; border: 0; padding: 0; font-size: .8rem; }
+.cin { display: flex; align-items: center; gap: 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 14px; padding: 4px 14px; }
+.cin:focus-within { border-color: var(--accent); }
+.cin b { font-size: 1.4rem; color: var(--accent); min-width: 1.4em; text-transform: none; }
+.cin input { flex: 1; min-width: 0; border: 0; background: none; font: inherit; font-size: 1.7rem; font-weight: 800; color: var(--ink); padding: 8px 0; font-variant-numeric: tabular-nums; letter-spacing: 0; text-transform: none; }
+.cin input:focus { outline: none; }
+.cswap { display: grid; place-items: center; color: var(--muted); margin: 2px 0; }
+.crate { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: .82rem; color: var(--muted); margin-top: 8px; flex-wrap: wrap; }
+.qgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.qgrid div { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 8px; text-align: center; display: flex; flex-direction: column; gap: 2px; }
+.qgrid b { font-size: 1.05rem; }
+.qgrid span { color: var(--muted); font-size: .85rem; }
+.txout { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+.txout div { background: var(--accent-soft); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 2px; }
+.txout span { font-size: .76rem; color: var(--muted); font-weight: 600; }
+.txout b { font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.txout small { color: var(--muted); }
+.coins { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.coin { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.coin b {
+  width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; font-size: 1.05rem; color: #3f3f46;
+  background: radial-gradient(circle at 35% 30%, #fafafa, #c7c7cc); box-shadow: inset 0 0 0 3px rgba(0,0,0,.08), 0 3px 8px rgba(0,0,0,.12);
+}
+.coin.c1 b { width: 50px; height: 50px; background: radial-gradient(circle at 35% 30%, #fff, #d9d9de); }
+.coin.c5 b, .coin.c50 b { background: radial-gradient(circle, var(--card) 0 7px, transparent 8px), radial-gradient(circle at 35% 30%, #fde68a, #ca8a04); }
+.coin.c50 b { background: radial-gradient(circle, var(--card) 0 7px, transparent 8px), radial-gradient(circle at 35% 30%, #fafafa, #a1a1aa); }
+.coin.c10 b { background: radial-gradient(circle at 35% 30%, #fdba74, #b45309); color: #fff; }
+.coin.c500 b { width: 70px; height: 70px; background: radial-gradient(circle, #e4e4e7 0 18px, transparent 19px), radial-gradient(circle at 35% 30%, #fde68a, #a16207); }
+.coin small, .note small { color: var(--muted); font-size: .74rem; line-height: 1.3; }
+.notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+.note { display: flex; flex-direction: column; gap: 6px; text-align: center; }
+.note b { height: 54px; border-radius: 8px; display: grid; place-items: center; color: #fff; font-size: .95rem; box-shadow: 0 3px 8px rgba(0,0,0,.14); }
+.note.n1000 b { background: linear-gradient(135deg, #3b82f6, #1e40af); }
+.note.n5000 b { background: linear-gradient(135deg, #a855f7, #6b21a8); }
+.note.n10000 b { background: linear-gradient(135deg, #b45309, #78350f); }
+a.primary { text-decoration: none; }
+.cfield, .cin { min-width: 0; } .cin input { width: 100%; }

@@ -17,6 +17,9 @@ A small, offline-friendly web app for learning enough Japanese for a trip: readi
 - **Settings** (gear, top right): Display (theme, accent color incl. custom picker, gradient themes, text size, romaji, kana readings, daily goal, trip countdown, speech speed, auto-play), Profile, About (version history) and Share (share link, copy link, QR code).
 - **Slang:** 42 friendly, casual expressions (reactions, chatting, feelings, gamer & con slang) with Practice decks.
 - **Show cards:** big-print phrases for staff with a reply pad and writing pad; allergy & diet card builder; your own cards (taxi address, hotel).
+- **Getting to MagicCon:** step-by-step Tokyo Station → Kaihin-Makuhari → Makuhari Messe, with station words and a practice deck.
+- **Money:** yen converter (live rate when online, offline fallback), tax calculator, price-tag words, coins & notes.
+- **Numbers drills:** prices, 〜人, 〜つ, 〜時/分, 〜枚, 〜番線.
 - **Spaced review:** missed items return after 1, 3, 7, 14, 30, 60 days; "Due today" on Home.
 - **Flight countdown:** set departure date, time and time zone; Home shows days left or a live timer (days + h:m:s, or total h:m:s).
 - **Profile photos:** add, crop and sync a photo per person (Settings → Profile).
