@@ -346,7 +346,7 @@
         if (s.qs[s.i] !== q) return;
         const res = Speech.score(it, alts);
         q.tries = (q.tries || 0) + 1;
-        if (res.score >= Speech.PASS) { answer(s, res.heard, true); return; }
+        if (res.score >= Speech.PASS) { answer(s, res.heard, true); window.Cheer?.play($(".popts .heard")); return; }
         if (q.tries >= 3) { answer(s, res.heard, false); return; }
         const [cls, msg] = Speech.verdict(res.score);
         heard.className = "heard " + cls;
@@ -381,7 +381,7 @@
     navigator.vibrate?.(ok ? 12 : [40, 60, 40]);
     if (settings.autoplay && (q.type !== "listen" || !ok)) speakItem(it);
     renderSession(s.id);
-    if (ok) Celebrate.burstFrom(document.querySelector(".opt.right") || document.querySelector(".heard.good") || document.querySelector(".pfoot .fbhead .i"));
+    if (ok && q.type !== "say") Celebrate.burstFrom(document.querySelector(".opt.right") || document.querySelector(".pfoot .fbhead .i"));
     if (before < settings.dailyGoal && before + 1 >= settings.dailyGoal) setTimeout(Celebrate.celebrateGoal, ok ? 250 : 0);
   }
 

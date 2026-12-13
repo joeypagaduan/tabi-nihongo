@@ -70,7 +70,7 @@ const APP_URL = "https://joeypagaduan.github.io/tabi-nihongo/";
 const DEFAULT_SETTINGS = {
   countdownLive: true, countdownStyle: "dhms",
   theme: "system", accent: "red", textSize: "md", romaji: true, kanaHints: true,
-  dailyGoal: 20, speechRate: "normal", autoplay: true, speaking: true,
+  dailyGoal: 20, speechRate: "normal", autoplay: true, speaking: true, cheerAnim: "fireworks", cheerSound: "chime",
   customAccent: { h: 200, l: 42 }, gradient: "off", gradTo: { h: 35, l: 48 },
 };
 const ACCENTS = { red: ["Hinomaru red", "#c8102e"], indigo: ["Indigo", "#4f46e5"], teal: ["Teal", "#0f8b8d"], purple: ["Wisteria", "#7c3aed"], sumi: ["Sumi ink", "#3f3f46"] };
@@ -565,7 +565,6 @@ function phraseOfTheDay() {
 }
 
 const TILES = [
-  ["#practice", "practice", "Practice", "Levels, situations, drills"],
   ["#show", "showcard", "Show cards", "Hand your phone to staff"],
   ["#learn/phrases", "book", "Phrasebook", "Say it, or show it"],
   ["#show/diet", "diet", "Allergy & diet", "A card for restaurants"],
@@ -1058,6 +1057,9 @@ function settingsDisplay(body) {
       ${srow("Speaking practice", window.Speech?.available()
         ? "A mic button on cards, and “Say it” questions in Practice once you know an item. Uses your browser's speech recognition, which needs internet"
         : "Not available in this browser. Chrome, Edge and Safari support it", swOpt("speaking", "Speaking practice"))}
+      ${srow("When you say it right", "Tap one to preview", segOpt("cheerAnim", [["fireworks", "Fireworks"], ["flame", "Flame"], ["sparks", "Sparks"]]), true)}
+      ${srow("Sound", "", `<div class="chips wrap" role="radiogroup" aria-label="Success sound">${[["off", "Off"], ...Object.entries(window.Cheer?.SOUNDS || {}).map(([k, [n]]) => [k, n])].map(([k, n]) =>
+        `<button class="chip ${settings.cheerSound === k ? "on" : ""}" role="radio" aria-checked="${settings.cheerSound === k}" data-key="cheerSound" data-val="${k}">${esc(n)}</button>`).join("")}</div>`, true)}
       ${canSpeak() ? "" : `<p class="muted pad">No Japanese voice found on this device. To hear audio, add a Japanese voice in your device's text-to-speech settings.</p>`}
     </div>
     <button class="linkbtn center" data-reset-display>Reset display settings</button>`;
@@ -1067,7 +1069,10 @@ function settingsDisplay(body) {
     if (b) {
       const key = b.dataset.key;
       settings[key] = key === "dailyGoal" ? Number(b.dataset.val) : b.dataset.val;
+      const at = b.getBoundingClientRect();
       saveSettings(); settingsDisplay(body);
+      if (key === "cheerSound") window.Cheer?.sound();
+      if (key === "cheerAnim") { const el = body.querySelector(`[data-key="cheerAnim"][data-val="${b.dataset.val}"]`) || { getBoundingClientRect: () => at }; window.Cheer?.animate(el); window.Cheer?.sound(); }
       if (key === "speechRate") speak("ありがとうございます");
       return;
     }

@@ -975,3 +975,7 @@ a.ptile { border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
 .say-kana { color: var(--muted); }
 .say-ro { color: var(--accent); margin-top: 4px; }
 .say-en { margin-top: 2px; }
+
+/* ---------- Speaking celebrations ---------- */
+#cheerfx { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 120; pointer-events: none; }
+.chips.wrap { flex-wrap: wrap; overflow: visible; margin: 8px 0 0; padding: 0; }

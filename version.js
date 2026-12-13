@@ -2,9 +2,20 @@
 // For every release: bump APP_VERSION and add an entry at the TOP of CHANGELOG
 // (minor version for new features, patch version for fixes).
 // The service worker reads this file too, so a new version also refreshes the offline cache.
-self.APP_VERSION = "1.12.0";
+self.APP_VERSION = "1.13.0";
 
 self.CHANGELOG = [
+  {
+    version: "1.13.0", date: "2026-12-12", title: "Celebrations for speaking",
+    added: [
+      "When you say a word or phrase right: fireworks, a flame or sparks, plus a sound",
+      "Settings → Display → Audio: pick the animation (Fireworks, Flame, Sparks) and the sound (Chime, Temple bell, Fireworks, Coin, Taiko drum, Sparkle, Level up, or Off). Tap one to preview it",
+    ],
+    changed: [],
+    removed: [
+      "The Practice tile on Explore (it's in the bottom bar)",
+    ],
+  },
   {
     version: "1.12.0", date: "2026-12-12", title: "Explore tab",
     added: [
