@@ -2,9 +2,23 @@
 // For every release: bump APP_VERSION and add an entry at the TOP of CHANGELOG
 // (minor version for new features, patch version for fixes).
 // The service worker reads this file too, so a new version also refreshes the offline cache.
-self.APP_VERSION = "1.9.0";
+self.APP_VERSION = "1.9.1";
 
 self.CHANGELOG = [
+  {
+    version: "1.9.1", date: "2026-12-12", title: "Faster updates & live sync",
+    added: [
+      "Live sync: while you're signed in, changes from your other devices appear within a second or two, without reopening the app",
+      "Sync status in Settings → Profile (synced, saving, offline, or couldn't sync) with a Sync now button",
+      "A short “Updated to version …” message after the app updates itself",
+    ],
+    changed: [
+      "Updates arrive reliably: the app always fetches fresh files for a new version, and checks for updates each time you return to it and every 30 minutes",
+      "An update waits until you finish the practice question you're on",
+      "Failed uploads (like on hotel Wi-Fi) now retry automatically, and anything changed offline uploads as soon as you reconnect",
+    ],
+    removed: [],
+  },
   {
     version: "1.9.0", date: "2026-12-12", title: "Getting to MagicCon, money & numbers",
     added: [

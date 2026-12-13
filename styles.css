@@ -841,3 +841,15 @@ body.showing { overflow: hidden; }
 .note.n10000 b { background: linear-gradient(135deg, #b45309, #78350f); }
 a.primary { text-decoration: none; }
 .cfield, .cin { min-width: 0; } .cin input { width: 100%; }
+
+/* Sync status */
+.syncstat { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: .86rem; color: var(--ink-2, var(--ink)); }
+.syncstat .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--muted); }
+.syncstat .dot.ok { background: #16a34a; }
+.syncstat .dot.busy { background: #f59e0b; animation: blink 1s ease-in-out infinite; }
+.syncstat .dot.warn { background: #a1a1aa; }
+.syncstat .dot.bad { background: #dc2626; }
+@keyframes blink { 50% { opacity: .35; } }
+.syncbtns { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
+.syncbtns .secondary.small .i { width: 16px; height: 16px; }
+@media (prefers-reduced-motion: reduce) { .syncstat .dot.busy { animation: none; } }
