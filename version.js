@@ -2,9 +2,19 @@
 // For every release: bump APP_VERSION and add an entry at the TOP of CHANGELOG
 // (minor version for new features, patch version for fixes).
 // The service worker reads this file too, so a new version also refreshes the offline cache.
-self.APP_VERSION = "1.17.1";
+self.APP_VERSION = "1.17.2";
 
 self.CHANGELOG = [
+  {
+    version: "1.17.2", date: "2026-12-13", title: "Speaking practice on iPhone",
+    added: [],
+    changed: [
+      "iPhone: saying a word right is now recognized as correct (it used to show what you said but never mark it)",
+      "Speaking: a right answer is accepted as soon as it's heard, and listening stops after a short pause",
+      "Tapping the mic to stop now checks what was heard instead of saying nothing was heard",
+    ],
+    removed: [],
+  },
   {
     version: "1.17.1", date: "2026-12-13", title: "Sound on iPhone",
     added: [

@@ -352,7 +352,7 @@
   // Speaking: up to 3 tries. "Close" or a miss lets you try again; the third miss counts as wrong.
   async function listenFor(s, q, it) {
     const mic = $(".player .mic"), heard = $("#heard");
-    if (mic.classList.contains("listening")) { Speech.stop(); mic.classList.remove("listening"); heard.textContent = "Tap the mic and say it"; return; }
+    if (mic.classList.contains("listening")) { Speech.finish(); return; }
     if (!(await Speech.ensureConsent())) return;
     window.speechSynthesis?.cancel();
     Speech.listen({
@@ -372,6 +372,7 @@
         heard.innerHTML = `<b>${msg}</b><span>Heard: <span class="jp">${esc(res.heard)}</span> · ${3 - q.tries} ${q.tries === 2 ? "try" : "tries"} left</span>`;
       },
       onError: (m) => { mic.classList.remove("listening"); heard.className = "heard bad"; heard.textContent = m; },
+      accept: (alts) => Speech.score(it, alts).score >= Speech.PASS,
     });
   }
 

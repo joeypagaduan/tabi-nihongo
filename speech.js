@@ -52,24 +52,42 @@
   };
   let current = null;
   function stop() { try { current?.abort(); } catch {} current = null; }
+  // Stop listening but still score what was heard so far.
+  function finish() { current?.finish(); }
 
   // One listening turn. Calls onDone(alternatives) or onError(message).
-  function listen({ onStart, onInterim, onDone, onError }) {
+  // iPhone Safari rarely marks a result final and often keeps listening after you stop talking,
+  // so we keep the latest guess (final or not), end the turn after a short silence, and end it
+  // at once when accept(alternatives) says a guess is already right.
+  const SILENCE_MS = 1500;
+  function listen({ onStart, onInterim, onDone, onError, accept }) {
     stop();
     if (!navigator.onLine) { onError(MSG.network); return; }
     const rec = new SR();
     rec.lang = "ja-JP"; rec.interimResults = true; rec.maxAlternatives = 5; rec.continuous = false;
-    let alts = null, finished = false;
+    let alts = null, finished = false, quiet = null;
+    const end = (err) => {
+      if (finished) return;
+      finished = true; clearTimeout(quiet);
+      if (current === handle) current = null;
+      try { rec.abort(); } catch {}
+      if (alts?.some((a) => a.trim())) onDone(alts);
+      else if (err !== "aborted") onError(MSG[err] || (err ? "Couldn't hear that. Try again." : MSG["no-speech"]));
+    };
+    const handle = { finish: () => end(), abort: () => { alts = null; end("aborted"); } };
     rec.onstart = () => onStart?.();
     rec.onresult = (e) => {
-      const res = e.results[e.results.length - 1];
-      if (res.isFinal) alts = Array.from(res, (a) => a.transcript);
-      else onInterim?.(res[0].transcript);
+      const rs = Array.from(e.results);
+      alts = rs.length === 1 ? Array.from(rs[0], (a) => a.transcript) : [rs.map((r) => r[0].transcript).join("")];
+      const last = rs[rs.length - 1];
+      if (last.isFinal || accept?.(alts)) { end(); return; }
+      onInterim?.(alts[0]);
+      clearTimeout(quiet); quiet = setTimeout(() => end(), SILENCE_MS);
     };
-    rec.onerror = (e) => { if (finished) return; finished = true; if (e.error !== "aborted") onError(MSG[e.error] || "Couldn't hear that. Try again."); };
-    rec.onend = () => { if (finished) return; finished = true; current = null; alts ? onDone(alts) : onError(MSG["no-speech"]); };
-    current = rec;
-    try { rec.start(); } catch { finished = true; onError("Couldn't start the microphone. Try again."); }
+    rec.onerror = (e) => end(e.error);
+    rec.onend = () => end();
+    current = handle;
+    try { rec.start(); } catch { finished = true; current = null; onError("Couldn't start the microphone. Try again."); }
   }
 
   async function ensureConsent() {
@@ -109,7 +127,7 @@
       if (act === "hear") speakItem(it);
       else if (act === "close" || (!act && e.target === sh)) { stop(); closeProfiles(); }
       else if (act === "mic") {
-        if (mic.classList.contains("listening")) { stop(); mic.classList.remove("listening"); return; }
+        if (mic.classList.contains("listening")) { finish(); return; }
         if (!(await ensureConsent())) return;
         window.speechSynthesis?.cancel();
         listen({
@@ -123,10 +141,11 @@
             if (cls === "good") window.Cheer?.play(mic);
           },
           onError: (m) => { mic.classList.remove("listening"); heard.className = "heard bad"; heard.textContent = m; },
+          accept: (alts) => score(it, alts).score >= PASS,
         });
       }
     };
   }
 
-  window.Speech = { available, speakable, listen, stop, score, ensureConsent, trySheet, verdict, PASS, CLOSE };
+  window.Speech = { available, speakable, listen, stop, finish, score, ensureConsent, trySheet, verdict, PASS, CLOSE };
 })();
