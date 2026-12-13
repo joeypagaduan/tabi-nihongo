@@ -2,9 +2,21 @@
 // For every release: bump APP_VERSION and add an entry at the TOP of CHANGELOG
 // (minor version for new features, patch version for fixes).
 // The service worker reads this file too, so a new version also refreshes the offline cache.
-self.APP_VERSION = "1.11.0";
+self.APP_VERSION = "1.12.0";
 
 self.CHANGELOG = [
+  {
+    version: "1.12.0", date: "2026-12-12", title: "Explore tab",
+    added: [
+      "Explore tab in the bottom bar, with every section of the app (show cards, money, trip planner, kanji, slang and more)",
+    ],
+    changed: [
+      "Show cards, Money and Trip planner highlight the Explore tab while open",
+    ],
+    removed: [
+      "The Explore tiles on Home (now in the Explore tab), so Home is shorter",
+    ],
+  },
   {
     version: "1.11.0", date: "2026-12-12", title: "Speaking practice",
     added: [
