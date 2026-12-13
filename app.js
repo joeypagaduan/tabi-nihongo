@@ -1257,10 +1257,12 @@ window.TN = {
     favs.clear(); pstore.get("favs", []).forEach((f) => favs.add(f));
     Object.assign(settings, DEFAULT_SETTINGS, pstore.get("settings", {}));
     applySettings();
-    window.Practice?.reload();
+    const lessonChanged = window.Practice?.reload();
     renderProfileButton();
     const typing = document.activeElement?.matches?.("input");
-    if (!typing && !location.hash.startsWith("#s/")) route();
+    const listening = !!document.querySelector(".mic.listening");
+    // In a lesson, only redraw if another device moved this same lesson along.
+    if (!typing && !listening && (!location.hash.startsWith("#s/") || lessonChanged)) route();
   },
   syncChanged() {
     renderProfileButton();

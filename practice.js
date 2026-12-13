@@ -120,7 +120,22 @@
   let S = pstore.get("sessions", {});
   let progress = pstore.get("progress", {});
   const saveSessions = () => pstore.set("sessions", S);
-  function reload() { S = pstore.get("sessions", {}); progress = pstore.get("progress", {}); }
+  // After a sync, update sessions in place: the lesson on screen keeps a reference to its session
+  // object, so replacing S would leave it saving answers into an object nothing reads any more.
+  // Returns true if the session in the current lesson (#s/<id>) changed.
+  function reload() {
+    const fresh = pstore.get("sessions", {});
+    const curId = location.hash.startsWith("#s/") ? decodeURIComponent(location.hash.slice(3)) : null;
+    const before = curId && S[curId] ? JSON.stringify(S[curId]) : null;
+    for (const id of Object.keys(S)) if (!fresh[id]) delete S[id];
+    for (const [id, v] of Object.entries(fresh)) {
+      if (!S[id]) { S[id] = v; continue; }
+      for (const k of Object.keys(S[id])) if (!(k in v)) delete S[id][k];
+      Object.assign(S[id], v);
+    }
+    progress = pstore.get("progress", {});
+    return !!curId && before !== (S[curId] ? JSON.stringify(S[curId]) : null);
+  }
   (function prune() {
     const cutoff = Date.now() - KEEP_DONE_DAYS * 86400000;
     let changed = false;
@@ -343,7 +358,9 @@
       onInterim: (t) => { heard.textContent = t; },
       onDone: (alts) => {
         mic.classList.remove("listening");
-        if (s.qs[s.i] !== q) return;
+        const cur = s.qs[s.i]; // may be a fresh copy if a sync landed while listening
+        if (!cur || cur.id !== q.id || cur.type !== "say" || s.res[s.i]) return;
+        q = cur;
         const res = Speech.score(it, alts);
         q.tries = (q.tries || 0) + 1;
         if (res.score >= Speech.PASS) { answer(s, res.heard, true); window.Cheer?.play($(".popts .heard")); return; }

@@ -2,9 +2,19 @@
 // For every release: bump APP_VERSION and add an entry at the TOP of CHANGELOG
 // (minor version for new features, patch version for fixes).
 // The service worker reads this file too, so a new version also refreshes the offline cache.
-self.APP_VERSION = "1.14.0";
+self.APP_VERSION = "1.14.1";
 
 self.CHANGELOG = [
+  {
+    version: "1.14.1", date: "2026-12-12", title: "Lesson progress syncs reliably",
+    added: [],
+    changed: [
+      "Fixed: if anything synced from another device while you were in a lesson, the rest of your answers in that lesson weren't saved or synced",
+      "A lesson open on two devices now follows along: answer on one, and the other moves to the same question",
+      "A sync arriving while the mic is listening no longer drops what you said",
+    ],
+    removed: [],
+  },
   {
     version: "1.14.0", date: "2026-12-12", title: "Tidier display settings",
     added: [
