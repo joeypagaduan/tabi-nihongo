@@ -225,8 +225,8 @@ async function init() {
       try {
         await updateDoc(teamRef(code), { members: arrayUnion(sync.user.uid), ["people." + sync.user.uid]: TN.mySummary() });
       } catch (e) {
-        if (e?.code === "not-found") throw new Error("No buddy code found. Check the code and try again.");
-        if (e?.code === "permission-denied") throw new Error("Couldn't join. That team may be full (up to 6 people).");
+        // With the security rules, a code that doesn't exist is also refused as permission-denied.
+        if (e?.code === "not-found" || e?.code === "permission-denied") throw new Error("Couldn't join that code. Check it and try again. (A team can have up to 6 people.)");
         throw e;
       }
       TN.pstore.set("team", { code }); watchTeam();
