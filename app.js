@@ -137,6 +137,7 @@ const ICON_PATHS = {
   practice: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>',
   book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
   bookmark: '<path d="M6 3h12v18l-6-4.5L6 21z"/>',
+  palette: '<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.8-1.7H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2" fill="currentColor"/><circle cx="10" cy="7" r="1.2" fill="currentColor"/><circle cx="14.5" cy="7" r="1.2" fill="currentColor"/>',
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/>',
   speaker: '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>',
   star: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/>',
@@ -1018,10 +1019,18 @@ function colorPicker(key, label) {
   </div>`;
 }
 
+// Collapsible settings group: the header shows what's set, so you rarely need to open it.
+const openGroups = new Set();
+const sgroup = (id, ic, title, summary, inner) => `<details class="sgroup" data-group="${id}" ${openGroups.has(id) ? "open" : ""}>
+  <summary><span class="sg-ic">${icon(ic)}</span><span class="sg-text"><b>${title}</b><small>${esc(summary.filter(Boolean).join(" · "))}</small></span><span class="sg-chev">${icon("chevron")}</span></summary>
+  <div class="spanel">${inner}</div>
+</details>`;
+
 function settingsDisplay(body) {
   body.innerHTML = `
-    <h3 class="sec">Appearance</h3>
-    <div class="spanel">
+    <p class="muted setintro">Tap a section to open it.</p>
+    ${sgroup("look", "palette", "Appearance", [{ system: "Auto theme", light: "Light theme", dark: "Dark theme" }[settings.theme],
+      settings.accent === "custom" ? "Your color" : ACCENTS[settings.accent]?.[0], { sm: "Small text", md: "Medium text", lg: "Large text", xl: "Extra-large text" }[settings.textSize]], `
       ${srow("Theme", "", segOpt("theme", [["system", "Auto"], ["light", "Light"], ["dark", "Dark"]]), true)}
       ${srow("Accent color", settings.accent === "custom" ? "Your color" : esc(ACCENTS[settings.accent]?.[0] || ""), `<div class="swatches">${Object.entries(ACCENTS).map(([k, [name, c]]) =>
         `<button class="swatch ${settings.accent === k ? "on" : ""}" data-key="accent" data-val="${k}" style="--c:${c}" aria-label="${name}" title="${name}"></button>`).join("")}
@@ -1034,34 +1043,29 @@ function settingsDisplay(body) {
         ${settings.gradient === "custom" ? colorPicker("gradTo", "Gradient end color") : ""}
         <div class="grad-preview"><b>旅 Tabi Nihongo</b><span>Preview</span></div>`, true)}
       ${srow("Text size", "", segOpt("textSize", [["sm", "A", "font-size:.8rem"], ["md", "A", "font-size:.95rem"], ["lg", "A", "font-size:1.1rem"], ["xl", "A", "font-size:1.3rem"]]), true)}
-      <div class="preview card"><div class="body"><div class="ja">ありがとうございます</div><div class="ro">arigatō gozaimasu</div><div class="en">Thank you</div></div></div>
-    </div>
-    <h3 class="sec">Learning</h3>
-    <div class="spanel">
+      <div class="preview card"><div class="body"><div class="ja">ありがとうございます</div><div class="ro">arigatō gozaimasu</div><div class="en">Thank you</div></div></div>`)}
+    ${sgroup("learn", "book", "Learning", [`Goal ${settings.dailyGoal} a day`, settings.romaji ? "Romaji on" : "Romaji off", settings.kanaHints ? "Kana readings on" : "Kana readings off"], `
       ${srow("Show romaji", "Latin-letter readings like “arigatō” in lists and the kana chart", swOpt("romaji", "Show romaji"))}
       ${srow("Show kana readings", "Hiragana above kanji words, e.g. 駅 → えき", swOpt("kanaHints", "Show kana readings"))}
-      ${srow("Daily goal", "Answers per day", segOpt("dailyGoal", [[10, "10"], [20, "20"], [30, "30"], [50, "50"]]), true)}
-    </div>
-    <h3 class="sec">Trip countdown</h3>
-    <div class="spanel">
+      ${srow("Daily goal", "Answers per day", segOpt("dailyGoal", [[10, "10"], [20, "20"], [30, "30"], [50, "50"]]), true)}`)}
+    ${sgroup("count", "plane", "Trip countdown", [getFlight() ? flightSummary() : "No flight set", settings.countdownLive ? (settings.countdownStyle === "hms" ? "Total h:m:s" : "Days + h:m:s") : "Days only"], `
       ${srow("Live countdown timer", getFlight()?.time ? "Count down to your flight on the Home screen, every second" : "Shows on Home once your flight is set. Add a departure time for an exact countdown.", swOpt("countdownLive", "Live countdown timer"))}
       ${settings.countdownLive ? srow("Show as", "", segOpt("countdownStyle", [["dhms", "Days + h:m:s"], ["hms", "Total h:m:s"]]), true) : ""}
       <div class="srow"><div class="slabel"><b>Flight departure</b><small>${esc(flightSummary())}</small></div><button class="secondary small" data-edit-flight>${getFlight() ? "Edit" : "Set"}</button></div>
-      <p class="muted pad">Turn the timer off to just show the days left.</p>
-    </div>
-    <h3 class="sec">Audio</h3>
-    <div class="spanel">
+      <p class="muted pad">Turn the timer off to just show the days left.</p>`)}
+    ${sgroup("audio", "speaker", "Audio", [{ slow: "Slow speech", normal: "Normal speech", fast: "Fast speech" }[settings.speechRate], settings.autoplay ? "Auto-play on" : "Auto-play off"], `
       ${srow("Speech speed", "", `<div class="rowctl">${segOpt("speechRate", [["slow", "Slow"], ["normal", "Normal"], ["fast", "Fast"]])}
         <button class="iconbtn" data-test-voice aria-label="Test voice">${icon("speaker")}</button></div>`, true)}
       ${srow("Auto-play audio", "Speak the answer after each practice question", swOpt("autoplay", "Auto-play audio"))}
+      ${canSpeak() ? "" : `<p class="muted pad">No Japanese voice found on this device. To hear audio, add a Japanese voice in your device's text-to-speech settings.</p>`}`)}
+    ${sgroup("speak", "mic", "Speaking practice", !window.Speech?.available() ? ["Not available in this browser"] : !settings.speaking ? ["Off"]
+      : ["On", { fireworks: "Fireworks", flame: "Flame", sparks: "Sparks" }[settings.cheerAnim], settings.cheerSound === "off" ? "No sound" : window.Cheer?.SOUNDS[settings.cheerSound]?.[0]], `
       ${srow("Speaking practice", window.Speech?.available()
         ? "A mic button on cards, and “Say it” questions in Practice once you know an item. Uses your browser's speech recognition, which needs internet"
         : "Not available in this browser. Chrome, Edge and Safari support it", swOpt("speaking", "Speaking practice"))}
-      ${srow("When you say it right", "Tap one to preview", segOpt("cheerAnim", [["fireworks", "Fireworks"], ["flame", "Flame"], ["sparks", "Sparks"]]), true)}
-      ${srow("Sound", "", `<div class="chips wrap" role="radiogroup" aria-label="Success sound">${[["off", "Off"], ...Object.entries(window.Cheer?.SOUNDS || {}).map(([k, [n]]) => [k, n])].map(([k, n]) =>
-        `<button class="chip ${settings.cheerSound === k ? "on" : ""}" role="radio" aria-checked="${settings.cheerSound === k}" data-key="cheerSound" data-val="${k}">${esc(n)}</button>`).join("")}</div>`, true)}
-      ${canSpeak() ? "" : `<p class="muted pad">No Japanese voice found on this device. To hear audio, add a Japanese voice in your device's text-to-speech settings.</p>`}
-    </div>
+      ${settings.speaking && window.Speech?.available() ? srow("When you say it right", "Tap one to preview", segOpt("cheerAnim", [["fireworks", "Fireworks"], ["flame", "Flame"], ["sparks", "Sparks"]]), true) +
+      srow("Sound", "", `<div class="chips wrap" role="radiogroup" aria-label="Success sound">${[["off", "Off"], ...Object.entries(window.Cheer?.SOUNDS || {}).map(([k, [n]]) => [k, n])].map(([k, n]) =>
+        `<button class="chip ${settings.cheerSound === k ? "on" : ""}" role="radio" aria-checked="${settings.cheerSound === k}" data-key="cheerSound" data-val="${k}">${esc(n)}</button>`).join("")}</div>`, true) : ""}`)}
     <button class="linkbtn center" data-reset-display>Reset display settings</button>`;
 
   body.onclick = (e) => {
@@ -1082,6 +1086,13 @@ function settingsDisplay(body) {
       Object.assign(settings, DEFAULT_SETTINGS); saveSettings(); settingsDisplay(body); toast("Display settings reset");
     }
   };
+  if (!body.dataset.groups) { // "toggle" doesn't bubble, so listen in the capture phase (once per page)
+    body.dataset.groups = "1";
+    body.addEventListener("toggle", (e) => {
+      const g = e.target.closest?.(".sgroup"); if (!g || e.target !== g) return;
+      g.open ? openGroups.add(g.dataset.group) : openGroups.delete(g.dataset.group);
+    }, true);
+  }
   // Color sliders update live while dragging and save when released.
   body.oninput = (e) => {
     const spec = e.target.dataset?.hsl;
@@ -1098,7 +1109,7 @@ function settingsDisplay(body) {
   body.onchange = (e) => {
     if (e.target.dataset?.hsl) { saveSettings(); return; }
     const key = e.target.dataset?.key;
-    if (key) { settings[key] = e.target.checked; saveSettings(); if (key === "countdownLive") settingsDisplay(body); }
+    if (key) { settings[key] = e.target.checked; saveSettings(); if (["countdownLive", "speaking", "romaji", "kanaHints", "autoplay"].includes(key)) settingsDisplay(body); }
   };
 }
 

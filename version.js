@@ -2,9 +2,19 @@
 // For every release: bump APP_VERSION and add an entry at the TOP of CHANGELOG
 // (minor version for new features, patch version for fixes).
 // The service worker reads this file too, so a new version also refreshes the offline cache.
-self.APP_VERSION = "1.13.0";
+self.APP_VERSION = "1.14.0";
 
 self.CHANGELOG = [
+  {
+    version: "1.14.0", date: "2026-12-12", title: "Tidier display settings",
+    added: [
+      "Settings → Display is split into five sections you can open and close: Appearance, Learning, Trip countdown, Audio and Speaking practice. Each one shows its current settings, so you can see everything at a glance",
+    ],
+    changed: [
+      "Speaking practice has its own section, and its animation and sound choices only show when it's on",
+    ],
+    removed: [],
+  },
   {
     version: "1.13.0", date: "2026-12-12", title: "Celebrations for speaking",
     added: [
