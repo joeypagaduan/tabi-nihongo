@@ -23,6 +23,7 @@
       r.setAttribute("data-accent", b.accent || "red");
       if (b.fontSize) r.style.fontSize = b.fontSize;
       if (b.vars) for (var k in b.vars) if (/^--[a-z-]+$/.test(k)) r.style.setProperty(k, String(b.vars[k]));
+      if (b.dino) r.classList.add("dino");
       if (sessionStorage.getItem("tn:splashed")) r.classList.add("nosplash");
     })();
   </script>
@@ -39,7 +40,36 @@
       <div class="splash-ver">Version <span id="splashVersion"></span></div>
     </div>
   </div>
-  <script>document.getElementById("splashVersion").textContent = self.APP_VERSION;</script>
+  <!-- Dino mode: the cartoon T-rex used for celebrations and the title screen (original art) -->
+  <template id="rexArt">
+    <svg class="rex" viewBox="0 0 160 120" aria-hidden="true">
+      <path d="M46 56 C28 55 13 49 2 38 C9 62 28 77 52 80 Z" fill="#4caf50"/>
+      <g class="leg back"><ellipse cx="60" cy="86" rx="12" ry="13" fill="#3d9142"/><path d="M55 93 L53 110 L69 110 Q71 105 64 103 L65 95 Z" fill="#3d9142"/><path d="M66 110 l3 -3 M61 110 l3 -3" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></g>
+      <path d="M48 47 l5-9 l5 9Z M60 41 l5-10 l5 10Z M73 39 l5-9 l5 9Z M86 40 l4-8 l4 8Z M99 12 l4-8 l4 8Z M110 9 l4-8 l4 8Z M121 8 l4-7 l4 7Z" fill="#2e7d32" stroke="#2e7d32" stroke-width="2" stroke-linejoin="round"/>
+      <ellipse cx="70" cy="66" rx="34" ry="27" fill="#4caf50"/>
+      <circle cx="58" cy="52" r="4" fill="#3d9142"/><circle cx="72" cy="46" r="3.2" fill="#3d9142"/><circle cx="47" cy="63" r="3" fill="#3d9142"/>
+      <ellipse cx="80" cy="74" rx="20" ry="15" fill="#c8e6a0"/>
+      <path d="M84 52 Q90 36 102 32 L114 50 Q100 56 94 68 Z" fill="#4caf50"/>
+      <rect x="94" y="8" width="62" height="42" rx="19" fill="#4caf50"/>
+      <circle cx="108" cy="16" r="3" fill="#3d9142"/>
+      <ellipse cx="118" cy="36" rx="5" ry="3.2" fill="#ff8a80" opacity=".65"/>
+      <circle cx="127" cy="23" r="8" fill="#fff"/><circle cx="129.5" cy="24" r="4.6" fill="#1f2a1f"/><circle cx="131.2" cy="21.8" r="1.7" fill="#fff"/>
+      <ellipse cx="150" cy="18" rx="1.9" ry="1.3" fill="#1b5e20"/>
+      <path d="M121 39 Q137 48 153 37" stroke="#1b5e20" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+      <path d="M128 41.6 l2.2 4 l2.4 -3.1Z M138 43 l2.1 3.9 l2.3 -4.1Z M147 40.6 l1.8 3.5 l2.2 -4.4Z" fill="#fff"/>
+      <path d="M97 63 q9 0 12 7" stroke="#3d9142" stroke-width="5.5" fill="none" stroke-linecap="round"/>
+      <g class="leg front"><ellipse cx="84" cy="87" rx="12" ry="13" fill="#4caf50"/><path d="M79 94 L77 111 L94 111 Q96 106 88 104 L89 96 Z" fill="#4caf50"/><path d="M91 111 l3 -3 M86 111 l3 -3" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></g>
+    </svg>
+  </template>
+  <script>
+    document.getElementById("splashVersion").textContent = self.APP_VERSION;
+    // Dino mode: a dinosaur walks past the logo on the title screen.
+    if (document.documentElement.classList.contains("dino") && !document.documentElement.classList.contains("nosplash")) {
+      var w = document.createElement("div"); w.className = "splash-dino";
+      w.appendChild(document.getElementById("rexArt").content.cloneNode(true));
+      document.getElementById("splash").appendChild(w);
+    }
+  </script>
 
   <header class="topbar">
     <a class="brand" href="#home" aria-label="Tabi Nihongo home"><span class="logo">旅</span><span>Tabi Nihongo</span></a>

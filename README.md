@@ -20,6 +20,7 @@ A small, offline-friendly web app for learning enough Japanese for a trip: readi
 - **Getting to MagicCon:** step-by-step Tokyo Station → Kaihin-Makuhari → Makuhari Messe, with station words and a practice deck.
 - **Money:** yen converter (live rate when online, offline fallback), tax calculator, price-tag words, coins & notes.
 - **Numbers drills:** prices, 〜人, 〜つ, 〜時/分, 〜枚, 〜番線.
+- **Dino mode:** a per-person setting with jungle colors, dino icons, a roar and a running cartoon T-rex for celebrations, dino greetings and praise, and a Dino tab and drill with 40 dinosaur words and phrases.
 - **Speaking practice:** mic button on cards and “Say it” questions in Practice, checked with the browser's speech recognition (Chrome, Edge, Safari; needs internet).
 - **Kanji for signs:** 40 sign kanji with readings and real-sign examples, plus drills.
 - **Trip planner:** pre-trip checklist (with your own items) and a day-by-day itinerary with the MagicCon schedule; synced.

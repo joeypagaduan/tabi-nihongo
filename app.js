@@ -57,7 +57,7 @@ function switchProfile(id) {
 
 const ui = Object.assign({
   script: "hira", romaji: true, learn: "phrases", practiceTab: "path",
-  phraseCat: "Basics", wordCat: "Essentials", slangCat: "Reactions", kanjiCat: "Entrances & directions", signCat: "Doors & facilities", mtgCat: "MagicCon Tokyo", maskSigns: false,
+  phraseCat: "Basics", wordCat: "Essentials", slangCat: "Reactions", kanjiCat: "Entrances & directions", signCat: "Doors & facilities", mtgCat: "MagicCon Tokyo", dinoCat: "Dinosaurs", maskSigns: false,
 }, pstore.get("ui", {}));
 const saveUi = () => pstore.set("ui", ui);
 const favs = new Set(pstore.get("favs", []));
@@ -70,7 +70,7 @@ const APP_URL = "https://joeypagaduan.github.io/tabi-nihongo/";
 const DEFAULT_SETTINGS = {
   countdownLive: true, countdownStyle: "dhms",
   theme: "system", accent: "red", textSize: "md", romaji: true, kanaHints: true,
-  dailyGoal: 20, speechRate: "normal", autoplay: true, speaking: true, cheerAnim: "fireworks", cheerSound: "chime",
+  dailyGoal: 20, speechRate: "normal", autoplay: true, speaking: true, cheerAnim: "fireworks", cheerSound: "chime", dino: false,
   customAccent: { h: 200, l: 42 }, gradient: "off", gradTo: { h: 35, l: 48 },
 };
 const ACCENTS = { red: ["Hinomaru red", "#c8102e"], indigo: ["Indigo", "#4f46e5"], teal: ["Teal", "#0f8b8d"], purple: ["Wisteria", "#7c3aed"], sumi: ["Sumi ink", "#3f3f46"] };
@@ -84,6 +84,7 @@ const GRADIENTS = {
   sakura: ["Sakura", "#be185d", "#f472b6"],
   ocean: ["Ocean", "#0369a1", "#6366f1"],
   matcha: ["Matcha", "#166534", "#65a30d"],
+  jungle: ["Jungle", "#2e7d32", "#b45309", "#558b2f 45%"], // dino mode only; mostly green with an amber corner
   twilight: ["Twilight", "#6d28d9", "#db2777"],
   fuji: ["Mt. Fuji", "#1e3a8a", "#0891b2"],
 };
@@ -99,9 +100,10 @@ function themeVars() {
   }
   const g = settings.gradient;
   if (g === "custom" || GRADIENTS[g]) {
-    const [a, b] = g === "custom" ? ["var(--accent)", hsl(settings.gradTo)] : GRADIENTS[g].slice(1);
-    Object.assign(v, { "--grad": `linear-gradient(135deg, ${a}, ${b})`, "--grad-bar": `linear-gradient(90deg, ${a}, ${b})`,
-      "--btn-bg": `linear-gradient(135deg, ${a}, ${b})` });
+    const [a, b, mid] = g === "custom" ? ["var(--accent)", hsl(settings.gradTo)] : GRADIENTS[g].slice(1);
+    const stops = `${a}, ${mid ? mid + ", " : ""}${b}`;
+    Object.assign(v, { "--grad": `linear-gradient(135deg, ${stops})`, "--grad-bar": `linear-gradient(90deg, ${stops})`,
+      "--btn-bg": `linear-gradient(135deg, ${stops})` });
   }
   return v;
 }
@@ -111,7 +113,8 @@ function applySettings() {
   const root = document.documentElement;
   if (settings.theme === "light" || settings.theme === "dark") root.dataset.theme = settings.theme;
   else delete root.dataset.theme;
-  root.dataset.accent = ACCENTS[settings.accent] || settings.accent === "custom" ? settings.accent : "red";
+  root.dataset.accent = ACCENTS[settings.accent] || settings.accent === "custom" || settings.accent === "dino" ? settings.accent : "red";
+  root.classList.toggle("dino", !!settings.dino);
   const vars = themeVars();
   for (const k of THEME_VARS) vars[k] ? root.style.setProperty(k, vars[k]) : root.style.removeProperty(k);
   root.style.fontSize = TEXT_SIZES[settings.textSize] || "16px";
@@ -120,7 +123,7 @@ function applySettings() {
   const dark = settings.theme === "dark" || (settings.theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
   $("#themeColor")?.setAttribute("content", dark ? "#121214" : "#f6f4f1");
   // Read by the inline script in index.html before first paint.
-  store.set("boot", { theme: settings.theme, accent: settings.accent, fontSize: TEXT_SIZES[settings.textSize], vars });
+  store.set("boot", { theme: settings.theme, accent: settings.accent, fontSize: TEXT_SIZES[settings.textSize], vars, dino: !!settings.dino });
 }
 function saveSettings() { pstore.set("settings", { ...settings }); applySettings(); }
 
@@ -138,6 +141,7 @@ const ICON_PATHS = {
   book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
   bookmark: '<path d="M6 3h12v18l-6-4.5L6 21z"/>',
   palette: '<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.8-1.7H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2" fill="currentColor"/><circle cx="10" cy="7" r="1.2" fill="currentColor"/><circle cx="14.5" cy="7" r="1.2" fill="currentColor"/>',
+  dino: '<path d="M4 20v-3.5c0-2.5 1.6-4.4 4-5.2V8.5C8 5.5 10.2 3 13.5 3h2.8C18.9 3 21 5 21 7.6v.6c0 .9-.7 1.6-1.6 1.6H16v2.4c0 3.7-2.2 6.4-5.4 7.3L9 20"/><path d="M8 20v-2.5M12 19.6V17"/><circle cx="16.5" cy="6.4" r=".9" fill="currentColor"/><path d="M13 13.4l2 1.4"/>',
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/>',
   speaker: '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>',
   star: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/>',
@@ -204,6 +208,8 @@ const ALL_WORDS = Object.entries(WORDS).flatMap(([cat, list]) =>
 const ALL_SLANG = fromTable(SLANG, "sl:", "slang");
 const ALL_KANJI = Object.entries(KANJI).flatMap(([cat, list]) =>
   list.map(([ja, kana, ro, en, note]) => add({ id: "k:" + ja, kind: "kanji", cat, ja, kana, ro, en, note })));
+const ALL_DINO = Object.entries(DINO).flatMap(([cat, list]) =>
+  list.map(([ja, kana, ro, en, note]) => add({ id: "dn:" + ja, kind: "dino", cat, ja, kana: kana || undefined, ro, en, note })));
 const REFERENCE = [...ALL_WORDS, ...ALL_PHRASES, ...ALL_SLANG, ...ALL_SIGNS, ...ALL_KANJI, ...ALL_MTG];
 
 // ---------- Mastery ----------
@@ -325,6 +331,45 @@ function greeting() {
   const h = new Date().getHours();
   return h < 4 ? "こんばんは" : h < 11 ? "おはよう" : h < 17 ? "こんにちは" : "こんばんは";
 }
+// ---------- Dino mode ----------
+// Swaps for the Home stat icons: a footprint (streak), an egg (known) and a bone (goal).
+const DINO_ART = {
+  fire: `<svg viewBox="0 0 32 32" aria-hidden="true">
+    <path d="M16 29c-5 0-8.5-3.4-8.5-7.6 0-3.7 3.2-6.4 8.5-6.4s8.5 2.7 8.5 6.4C24.5 25.6 21 29 16 29z" fill="#8d5a2b"/>
+    <path d="M9.6 15.6C6.5 13 5 9 6.4 6c1.6.4 4.3 3.4 5.6 7.6zM16 13.6c-1.6-3.4-1.8-8 0-11.6 1.8 3.6 1.6 8.2 0 11.6zM22.4 15.6c3.1-2.6 4.6-6.6 3.2-9.6-1.6.4-4.3 3.4-5.6 7.6z" fill="#8d5a2b"/>
+    <path d="M16 26.6c-3.4 0-5.8-2.2-5.8-4.9 0-2.4 2.3-4.2 5.8-4.2s5.8 1.8 5.8 4.2c0 2.7-2.4 4.9-5.8 4.9z" fill="#b07a45"/>
+  </svg>`,
+  check: `<svg viewBox="0 0 32 32" aria-hidden="true">
+    <path d="M16 30c-6 0-10-4.4-10-10.4C6 11.8 10.6 2 16 2s10 9.8 10 17.6C26 25.6 22 30 16 30z" fill="#fdf3d0" stroke="#e2cf98" stroke-width="1.2"/>
+    <circle cx="12" cy="13" r="2.2" fill="#66bb6a"/><circle cx="19.5" cy="9.5" r="1.6" fill="#66bb6a"/><circle cx="20" cy="19" r="2.6" fill="#66bb6a"/><circle cx="11.5" cy="22.5" r="1.5" fill="#66bb6a"/>
+    <path d="M10.5 6.8l2.6 2.4 2-2.6 2.2 2.8 2.3-2.4" stroke="#8d6e3f" stroke-width="1.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+  </svg>`,
+  target: `<svg viewBox="0 0 32 32" aria-hidden="true">
+    <path d="M9.2 7.3a3.3 3.3 0 0 0-5.6 3.1 3.3 3.3 0 0 0 2.9 5.4l13.3 9.7a3.3 3.3 0 0 0 5.6-3.1 3.3 3.3 0 0 0-2.9-5.4z" fill="#f5ecd7" stroke="#c9b48a" stroke-width="1.4" stroke-linejoin="round"/>
+    <path d="M10 10.5l11.5 8.4" stroke="#fff" stroke-opacity=".7" stroke-width="1.4" stroke-linecap="round"/>
+  </svg>`,
+};
+const art = (k) => (settings.dino ? DINO_ART[k] : ART[k]);
+const DINO_PRAISE = ["Dino-mite!", "Roar-some!", "T-riffic!", "Fossil-tastic!", "がおー！", "Jurassic genius!"];
+
+// Turning dino mode on swaps in dino colors, the roar and the T-rex; turning it off puts back
+// whatever was set before, unless it was changed while dino mode was on.
+function setDino(on) {
+  const DINO_SET = { accent: "dino", gradient: "jungle", cheerSound: "roar", cheerAnim: "trex" };
+  if (on) {
+    settings.preDino = Object.fromEntries(Object.keys(DINO_SET).map((k) => [k, settings[k]]));
+    Object.assign(settings, DINO_SET, { dino: true });
+  } else {
+    const before = settings.preDino || {};
+    for (const [k, v] of Object.entries(DINO_SET)) {
+      const dinoOnly = k === "cheerSound" ? !!window.Cheer?.SOUNDS[settings[k]]?.[2] : settings[k] === v;
+      if (dinoOnly) settings[k] = before[k] && before[k] !== v ? before[k] : DEFAULT_SETTINGS[k];
+    }
+    settings.dino = false;
+  }
+  saveSettings();
+}
+
 // ---------- Flight departure & countdown ----------
 // Stored per profile (synced) as { date: "YYYY-MM-DD", time: "HH:MM", tz: IANA zone }.
 // The plain tripDate key is kept in step for older app versions.
@@ -355,14 +400,18 @@ const ART = {
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const PARTY = ["#ef4444", "#f59e0b", "#fde047", "#22c55e", "#3b82f6", "#a855f7", "#ec4899"];
 // A quick burst of sparks from a point on screen (used for each correct answer).
+const DINO_PARTY = ["#2e7d32", "#66bb6a", "#8d5a2b", "#b45309", "#d97706", "#4caf50"];
 function burst(x, y, n = 16) {
   if (reducedMotion()) return;
+  if (settings.dino) n = Math.round(n * 0.6); // footprints are bigger than sparks
   const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#c8102e";
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2 + Math.random() * .4, d = 46 + Math.random() * 46;
     const el = document.createElement("i");
-    el.className = "spark" + (i % 3 === 0 ? " star" : "");
-    el.style.cssText = `left:${x}px;top:${y}px;--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d}px;--r:${Math.random() * 360}deg;--c:${i % 4 === 0 ? accent : PARTY[i % PARTY.length]}`;
+    el.className = settings.dino ? "spark foot" : "spark" + (i % 3 === 0 ? " star" : "");
+    const color = settings.dino ? DINO_PARTY[i % DINO_PARTY.length] : i % 4 === 0 ? accent : PARTY[i % PARTY.length];
+    const turn = settings.dino ? (a * 180) / Math.PI + 90 : Math.random() * 360; // footprints point the way they fly
+    el.style.cssText = `left:${x}px;top:${y}px;--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d}px;--r:${turn}deg;--c:${color}`;
     document.body.appendChild(el);
     setTimeout(() => el.remove(), 800);
   }
@@ -403,12 +452,14 @@ function confetti(ms = 2600) {
   requestAnimationFrame(frame);
 }
 function celebrateGoal() {
-  confetti();
+  // Dino mode: the T-rex runs below the banner (at 74% of the screen height) instead of confetti.
+  if (settings.dino && window.Cheer && !reducedMotion()) { window.Cheer.animate({ getBoundingClientRect: () => ({ left: innerWidth / 2, top: innerHeight * 0.74, width: 0, height: 0 }) }, "trex"); window.Cheer.sound(settings.cheerSound === "off" ? "off" : "roar"); }
+  else confetti();
   document.querySelector(".goalbanner")?.remove();
   const b = document.createElement("div");
   b.className = "goalbanner";
   b.setAttribute("role", "status");
-  b.innerHTML = `<div class="gb-ic">${ART.target}</div><b>Daily goal met!</b><span class="jp">目標達成！</span><small>${settings.dailyGoal} answers today. Nice work.</small>`;
+  b.innerHTML = `<div class="gb-ic">${art("target")}</div><b>${settings.dino ? "Stomped your goal!" : "Daily goal met!"}</b><span class="jp">目標達成！</span><small>${settings.dailyGoal} answers today. Nice work.</small>`;
   document.body.appendChild(b);
   setTimeout(() => b.remove(), 2900);
   navigator.vibrate?.([30, 40, 30, 40, 60]);
@@ -585,7 +636,7 @@ function renderExplore() {
   view.innerHTML = `
     <h1 class="title">Explore</h1>
     <p class="sub">Everything in the app, in one place.</p>
-    <div class="tiles">${TILES.map(([href, ic, t, d]) => `
+    <div class="tiles">${(settings.dino ? [["#learn/dino", "dino", "Dinosaurs", `${ALL_DINO.length} dino words & phrases`], ...TILES] : TILES).map(([href, ic, t, d]) => `
       <a class="tile" href="${href}">
         <span class="tic">${ICON_PATHS[ic] ? icon(ic) : `<span class="jp">${ic}</span>`}</span>
         <b>${t}</b><small>${d}</small>
@@ -609,7 +660,7 @@ function renderHome() {
     <section class="hero">
       <div class="hero-top">
         <div>
-          <div class="hello"><span class="jp">${greeting()}</span>, ${esc(p.name)}</div>
+          <div class="hello"><span class="jp">${settings.dino ? "がおー！" : ""}${greeting()}</span>, ${esc(p.name)}</div>
           ${cd !== null
             ? `<button class="trip" data-home="trip">${icon("plane")} ${esc(cdLabel)}</button>`
             : `<button class="trip" data-home="trip">${icon("plane")} ${esc(tripLabel())}</button>`}
@@ -618,9 +669,9 @@ function renderHome() {
       </div>
       ${cd !== null ? `<button class="countdown ${settings.countdownStyle}" id="countdown" data-home="trip" aria-label="Time until your flight. Tap to edit.">${cd}</button>` : ""}
       <div class="hero-stats">
-        <div><span class="sic">${ART.fire}</span><b>${st}</b> day streak</div>
-        <div><span class="sic">${ART.check}</span><b>${known}</b> known</div>
-        <div class="${today >= settings.dailyGoal ? "met" : ""}"><span class="sic">${ART.target}</span><b>${today >= settings.dailyGoal ? "Goal met!" : settings.dailyGoal - today}</b>${today >= settings.dailyGoal ? "" : " to goal"}</div>
+        <div><span class="sic">${art("fire")}</span><b>${st}</b> day streak</div>
+        <div><span class="sic">${art("check")}</span><b>${known}</b> known</div>
+        <div class="${today >= settings.dailyGoal ? "met" : ""}"><span class="sic">${art("target")}</span><b>${today >= settings.dailyGoal ? "Goal met!" : settings.dailyGoal - today}</b>${today >= settings.dailyGoal ? "" : " to goal"}</div>
       </div>
     </section>
 
@@ -648,7 +699,7 @@ function renderHome() {
   $("#gsearch").oninput = (e) => {
     const q = e.target.value;
     if (!q.trim()) { body.innerHTML = home; return; }
-    const hits = REFERENCE.filter((it) => matches(it, q)).slice(0, 40);
+    const hits = (settings.dino ? [...ALL_DINO, ...REFERENCE] : REFERENCE).filter((it) => matches(it, q)).slice(0, 40);
     body.innerHTML = `<div class="list">${hits.length ? hits.map((it) => itemCard(it, { showCat: true })).join("")
       : `<div class="empty-msg">Nothing found for “${esc(q)}”.</div>`}</div>`;
   };  if (cd !== null) startCountdown();
@@ -657,12 +708,13 @@ function renderHome() {
 // ---------- Learn ----------
 const LEARN_TABS = [["kana", "Kana"], ["phrases", "Phrases"], ["words", "Words"], ["slang", "Slang"], ["signs", "Signs"], ["kanji", "Kanji"], ["mtg", "MagicCon"]];
 
+const learnTabs = () => (settings.dino ? [["dino", `${icon("dino")} Dino`], ...LEARN_TABS] : LEARN_TABS);
 function renderLearn(section) {
-  if (!LEARN_TABS.some(([k]) => k === section)) section = ui.learn;
+  if (!learnTabs().some(([k]) => k === section)) section = learnTabs().some(([k]) => k === ui.learn) ? ui.learn : "phrases";
   ui.learn = section; saveUi();
   view.innerHTML = `
     <h1 class="title">Learn</h1>
-    <nav class="seg-scroll">${LEARN_TABS.map(([k, label]) =>
+    <nav class="seg-scroll">${learnTabs().map(([k, label]) =>
       `<a href="#learn/${k}" class="segtab ${k === section ? "on" : ""}">${label}</a>`).join("")}</nav>
     <div id="learnBody"></div>`;
   const body = $("#learnBody");
@@ -677,6 +729,8 @@ function renderLearn(section) {
     sub: `${ALL_KANJI.length} kanji that unlock most signs. Practice them under Practice → Drills.` });
   else if (section === "slang") renderList(body, { items: ALL_SLANG, cats: Object.keys(SLANG), catKey: "slangCat",
     sub: "Casual Japanese for friends and fellow players. Friendly, nothing rude." });
+  else if (section === "dino") renderList(body, { items: ALL_DINO, cats: Object.keys(DINO), catKey: "dinoCat",
+    sub: "Dinosaur Japanese: names, fossils and how to talk about them. Practice them under Practice → Drills." });
   else if (section === "mtg") renderList(body, { items: ALL_MTG, cats: Object.keys(MTG), catKey: "mtgCat",
     sub: "Getting to MagicCon Tokyo, playing and trading with Japanese players, and card terms." });
 }
@@ -1029,16 +1083,20 @@ const sgroup = (id, ic, title, summary, inner) => `<details class="sgroup" data-
 function settingsDisplay(body) {
   body.innerHTML = `
     <p class="muted setintro">Tap a section to open it.</p>
+    ${sgroup("dino", "dino", "Dino mode", [settings.dino ? "On · roars, a running T-rex and dino words" : "Off"], `
+      ${srow("Dino mode", "Dinosaur colors and icons, a roar and a running T-rex when you get things right, and a Dino tab in Learn. Only for this person; it syncs to their other devices", swOpt("dino", "Dino mode"))}
+      ${settings.dino ? `<p class="muted pad">Change the roar and the celebration under Speaking practice, and the colors under Appearance.</p>` : ""}`)}
     ${sgroup("look", "palette", "Appearance", [{ system: "Auto theme", light: "Light theme", dark: "Dark theme" }[settings.theme],
-      settings.accent === "custom" ? "Your color" : ACCENTS[settings.accent]?.[0], { sm: "Small text", md: "Medium text", lg: "Large text", xl: "Extra-large text" }[settings.textSize]], `
+      settings.accent === "custom" ? "Your color" : settings.accent === "dino" ? "Dino green" : ACCENTS[settings.accent]?.[0], { sm: "Small text", md: "Medium text", lg: "Large text", xl: "Extra-large text" }[settings.textSize]], `
       ${srow("Theme", "", segOpt("theme", [["system", "Auto"], ["light", "Light"], ["dark", "Dark"]]), true)}
-      ${srow("Accent color", settings.accent === "custom" ? "Your color" : esc(ACCENTS[settings.accent]?.[0] || ""), `<div class="swatches">${Object.entries(ACCENTS).map(([k, [name, c]]) =>
+      ${srow("Accent color", settings.accent === "custom" ? "Your color" : settings.accent === "dino" ? "Dino green" : esc(ACCENTS[settings.accent]?.[0] || ""), `<div class="swatches">${Object.entries(ACCENTS).map(([k, [name, c]]) =>
         `<button class="swatch ${settings.accent === k ? "on" : ""}" data-key="accent" data-val="${k}" style="--c:${c}" aria-label="${name}" title="${name}"></button>`).join("")}
+        ${settings.dino ? `<button class="swatch ${settings.accent === "dino" ? "on" : ""}" data-key="accent" data-val="dino" style="--c:#2e7d32" aria-label="Dino green" title="Dino green"></button>` : ""}
         <button class="swatch rainbow ${settings.accent === "custom" ? "on" : ""}" data-key="accent" data-val="custom" aria-label="Pick your own color" title="Pick your own color"></button></div>
         ${settings.accent === "custom" ? colorPicker("customAccent", "Your color") : ""}`, true)}
       ${srow("Gradient", settings.gradient === "custom" ? "Your accent color into a second color" : GRADIENTS[settings.gradient] ? GRADIENTS[settings.gradient][0] : "Off: solid accent color", `<div class="swatches">
         <button class="swatch off ${!GRADIENTS[settings.gradient] && settings.gradient !== "custom" ? "on" : ""}" data-key="gradient" data-val="off" aria-label="No gradient" title="No gradient" style="--c:var(--muted)"></button>
-        ${Object.entries(GRADIENTS).map(([k, [name, a, b]]) => `<button class="swatch grad ${settings.gradient === k ? "on" : ""}" data-key="gradient" data-val="${k}" style="--a:${a};--b:${b}" aria-label="${name} gradient" title="${name}"></button>`).join("")}
+        ${Object.entries(GRADIENTS).filter(([k]) => k !== "jungle" || settings.dino || settings.gradient === "jungle").map(([k, [name, a, b]]) => `<button class="swatch grad ${settings.gradient === k ? "on" : ""}" data-key="gradient" data-val="${k}" style="--a:${a};--b:${b}" aria-label="${name} gradient" title="${name}"></button>`).join("")}
         <button class="swatch rainbow ${settings.gradient === "custom" ? "on" : ""}" data-key="gradient" data-val="custom" aria-label="Make your own gradient" title="Make your own gradient"></button></div>
         ${settings.gradient === "custom" ? colorPicker("gradTo", "Gradient end color") : ""}
         <div class="grad-preview"><b>旅 Tabi Nihongo</b><span>Preview</span></div>`, true)}
@@ -1059,12 +1117,12 @@ function settingsDisplay(body) {
       ${srow("Auto-play audio", "Speak the answer after each practice question", swOpt("autoplay", "Auto-play audio"))}
       ${canSpeak() ? "" : `<p class="muted pad">No Japanese voice found on this device. To hear audio, add a Japanese voice in your device's text-to-speech settings.</p>`}`)}
     ${sgroup("speak", "mic", "Speaking practice", !window.Speech?.available() ? ["Not available in this browser"] : !settings.speaking ? ["Off"]
-      : ["On", { fireworks: "Fireworks", flame: "Flame", sparks: "Sparks" }[settings.cheerAnim], settings.cheerSound === "off" ? "No sound" : window.Cheer?.SOUNDS[settings.cheerSound]?.[0]], `
+      : ["On", { trex: "T-rex", fireworks: "Fireworks", flame: "Flame", sparks: settings.dino ? "Prints" : "Sparks" }[settings.cheerAnim], settings.cheerSound === "off" ? "No sound" : window.Cheer?.SOUNDS[settings.cheerSound]?.[0]], `
       ${srow("Speaking practice", window.Speech?.available()
         ? "A mic button on cards, and “Say it” questions in Practice once you know an item. Uses your browser's speech recognition, which needs internet"
         : "Not available in this browser. Chrome, Edge and Safari support it", swOpt("speaking", "Speaking practice"))}
-      ${settings.speaking && window.Speech?.available() ? srow("When you say it right", "Tap one to preview", segOpt("cheerAnim", [["fireworks", "Fireworks"], ["flame", "Flame"], ["sparks", "Sparks"]]), true) +
-      srow("Sound", "", `<div class="chips wrap" role="radiogroup" aria-label="Success sound">${[["off", "Off"], ...Object.entries(window.Cheer?.SOUNDS || {}).map(([k, [n]]) => [k, n])].map(([k, n]) =>
+      ${settings.speaking && window.Speech?.available() ? srow("When you say it right", "Tap one to preview", segOpt("cheerAnim", [...(settings.dino ? [["trex", "T-rex"]] : []), ["fireworks", "Fireworks"], ["flame", "Flame"], ["sparks", settings.dino ? "Prints" : "Sparks"]]), true) +
+      srow("Sound", "", `<div class="chips wrap" role="radiogroup" aria-label="Success sound">${[["off", "Off"], ...Object.entries(window.Cheer?.SOUNDS || {}).filter(([, v]) => !v[2] || settings.dino).sort(([, a], [, b]) => (b[2] ? 1 : 0) - (a[2] ? 1 : 0)).map(([k, [n]]) => [k, n])].map(([k, n]) =>
         `<button class="chip ${settings.cheerSound === k ? "on" : ""}" role="radio" aria-checked="${settings.cheerSound === k}" data-key="cheerSound" data-val="${k}">${esc(n)}</button>`).join("")}</div>`, true) : ""}`)}
     <button class="linkbtn center" data-reset-display>Reset display settings</button>`;
 
@@ -1109,6 +1167,12 @@ function settingsDisplay(body) {
   body.onchange = (e) => {
     if (e.target.dataset?.hsl) { saveSettings(); return; }
     const key = e.target.dataset?.key;
+    if (key === "dino") {
+      setDino(e.target.checked); settingsDisplay(body); renderProfileButton();
+      if (settings.dino) { toast("がおー！ Dino mode is on"); setTimeout(() => { window.Cheer?.animate(e.target, "trex"); window.Cheer?.sound(); }, 150); }
+      else toast("Dino mode is off");
+      return;
+    }
     if (key) { settings[key] = e.target.checked; saveSettings(); if (["countdownLive", "speaking", "romaji", "kanaHints", "autoplay"].includes(key)) settingsDisplay(body); }
   };
 }
