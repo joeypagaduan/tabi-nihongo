@@ -2,9 +2,22 @@
 // For every release: bump APP_VERSION and add an entry at the TOP of CHANGELOG
 // (minor version for new features, patch version for fixes).
 // The service worker reads this file too, so a new version also refreshes the offline cache.
-self.APP_VERSION = "1.16.2";
+self.APP_VERSION = "1.17.0";
 
 self.CHANGELOG = [
+  {
+    version: "1.17.0", date: "2026-12-13", title: "Buddy QR codes",
+    added: [
+      "Show QR code: your buddy code as a big QR to scan",
+      "Scan a QR code: join a buddy by pointing your camera at their QR (works on Android and iPhone)",
+      "Buddy links: scanning the QR with the phone's own camera, or opening a shared link, opens the app with the code filled in, ready to join",
+    ],
+    changed: [
+      "Practice buddy section: the code box, Join and Scan buttons are now full width and centered",
+      "Sharing your buddy code now includes a link that fills in the code",
+    ],
+    removed: [],
+  },
   {
     version: "1.16.2", date: "2026-12-13", title: "Security hardening",
     added: [],
