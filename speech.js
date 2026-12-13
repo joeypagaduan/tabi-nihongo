@@ -120,7 +120,7 @@
             const r = score(it, alts), [cls, msg] = verdict(r.score);
             heard.className = "heard " + cls;
             heard.innerHTML = `<b>${msg}</b><span>Heard: <span class="jp">${esc(r.heard)}</span></span>`;
-            if (cls === "good") { window.Celebrate?.burstFrom(mic); navigator.vibrate?.(12); }
+            if (cls === "good") window.Cheer?.play(mic);
           },
           onError: (m) => { mic.classList.remove("listening"); heard.className = "heard bad"; heard.textContent = m; },
         });
