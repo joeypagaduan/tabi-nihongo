@@ -2,9 +2,23 @@
 // For every release: bump APP_VERSION and add an entry at the TOP of CHANGELOG
 // (minor version for new features, patch version for fixes).
 // The service worker reads this file too, so a new version also refreshes the offline cache.
-self.APP_VERSION = "1.17.2";
+self.APP_VERSION = "1.18.0";
 
 self.CHANGELOG = [
+  {
+    version: "1.18.0", date: "2026-12-13", title: "Shadowing & speaking feedback",
+    added: [
+      "Shadowing: the repeat button next to the mic says it, then listens right away so you can repeat it (on cards and in Practice)",
+      "Speaking feedback: when it's not quite right, the sounds you said differently, missed or added are highlighted",
+      "Phrase cards: after the phrase, the key word is said again slowly (e.g. 駅はどこですか？ … えき). Turn it off in Settings → Audio",
+      "Settings → Speaking practice: choose how long a pause ends listening (1 to 2.5 seconds)",
+    ],
+    changed: [
+      "Spaced review now counts speaking: a “Say it” question that took more than one try, or that you heard first, comes back sooner",
+      "Trying a card's mic counts too: a right answer counts as practice, and a “Close” or miss brings the item back sooner",
+    ],
+    removed: [],
+  },
   {
     version: "1.17.2", date: "2026-12-13", title: "Speaking practice on iPhone",
     added: [],
