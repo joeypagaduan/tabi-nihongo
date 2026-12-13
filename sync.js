@@ -50,7 +50,7 @@ async function init() {
 
   // ----- local <-> remote -----
   // A profile's synced state. `at` holds when each field last changed.
-  const FIELDS = { favs: [], stats: {}, tripDate: null, sessions: {}, progress: {}, activity: {}, settings: {}, photo: null, flight: null, diet: null, cards: [] };
+  const FIELDS = { favs: [], stats: {}, tripDate: null, sessions: {}, progress: {}, activity: {}, settings: {}, photo: null, flight: null, diet: null, cards: [], checklist: null, plan: [], knownLog: {} };
   const readLocal = () => {
     const d = { at: {}, updatedAt: TN.pstore.get("updatedAt", 0), resetAt: TN.pstore.get("resetAt", 0) };
     for (const k in FIELDS) { d[k] = TN.pstore.get(k, FIELDS[k]); d.at[k] = TN.pstore.get("at:" + k, 0); }
@@ -69,7 +69,7 @@ async function init() {
   //    (unless a newer "reset progress" makes a side's copy stale);
   //  - sessions: the most recently updated copy of each session wins;
   //  - saved phrases, trip date, settings and photo: whichever side changed that field last wins.
-  const GROW = ["stats", "progress", "activity", "sessions"];
+  const GROW = ["stats", "progress", "activity", "sessions", "knownLog"];
   function merge(a, b) {
     const at = (x, k) => (x.at && x.at[k]) || 0;
     const resetAt = Math.max(a.resetAt || 0, b.resetAt || 0);
@@ -92,13 +92,14 @@ async function init() {
         passed: !!(x.passed || y.passed), lastAt: Math.max(x.lastAt || 0, y.lastAt || 0),
       })),
       activity: union("activity", (x, y) => Math.max(x, y)),
+      knownLog: union("knownLog", (x, y) => Math.max(x, y)),
       sessions: union("sessions", (x, y) => ((y.updatedAt || 0) > (x.updatedAt || 0) ? y : x)),
       at: {},
       updatedAt: Math.max(a.updatedAt || 0, b.updatedAt || 0),
       resetAt,
     };
     for (const k of GROW) out.at[k] = Math.max(at(a, k), at(b, k));
-    for (const k of ["favs", "tripDate", "settings", "photo", "flight", "diet", "cards"]) {
+    for (const k of ["favs", "tripDate", "settings", "photo", "flight", "diet", "cards", "checklist", "plan"]) {
       const src = at(b, k) > at(a, k) ? b : a;
       out[k] = src[k] ?? FIELDS[k];
       out.at[k] = at(src, k);

@@ -2,7 +2,7 @@
 // The cache is named after APP_VERSION (version.js), so each release refreshes it.
 importScripts("version.js"); // defines self.APP_VERSION
 const CACHE = "tabi-nihongo-" + self.APP_VERSION;
-const FILES = ["./", "index.html", "styles.css", "data.js", "app.js", "practice.js", "show.js", "numbers.js", "money.js", "sync.js", "firebase-config.js", "version.js", "qr.svg", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"];
+const FILES = ["./", "index.html", "styles.css", "data.js", "app.js", "practice.js", "show.js", "numbers.js", "money.js", "trip.js", "progress.js", "sync.js", "firebase-config.js", "version.js", "qr.svg", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", (e) => {
   // cache: "reload" skips the browser's HTTP cache, so a new version never stores an old file.
