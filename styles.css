@@ -1158,3 +1158,63 @@ a.iconbtn { display: inline-grid; place-items: center; color: inherit; text-deco
 }
 .scan-msg { position: relative; margin: 22px 24px 0; text-align: center; font-weight: 600; text-shadow: 0 1px 3px #000; }
 .scan-cancel { position: absolute; bottom: calc(28px + env(safe-area-inset-bottom)); left: 24px; right: 24px; width: auto; max-width: 420px; margin: 0 auto; justify-content: center; }
+
+/* ---------- Speak & listen: conversations, prices by ear, warm-up ---------- */
+.talkhead { display: flex; align-items: center; gap: 10px; margin: 4px 0 14px; }
+.talkhead > div { display: flex; flex-direction: column; min-width: 0; }
+.talkhead small { color: var(--muted); font-size: .85rem; }
+.chat { display: flex; flex-direction: column; gap: 10px; }
+.bub { max-width: 86%; padding: 10px 14px; border-radius: 18px; position: relative; animation: bubIn .25s var(--ease); }
+@keyframes bubIn { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .bub { animation: none; } }
+.bub.them { align-self: flex-start; background: var(--card); border: 1px solid var(--line); border-bottom-left-radius: 6px; box-shadow: var(--shadow); }
+.bub.you { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 6px; padding-right: 34px; }
+.bub.you.missed, .bub.you.skipped { background: var(--accent-soft); color: var(--ink); }
+.bub .bja { font-size: 1.12rem; line-height: 1.45; }
+.bub .bshow { font-weight: 800; font-size: 1.3rem; margin-top: 2px; }
+.bub .bmore { display: flex; flex-direction: column; color: var(--muted); font-size: .88rem; margin-top: 4px; }
+.bub .bbtns { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.bub .bbtns .psay.small { margin: 0; }
+.bub .btick { position: absolute; right: 10px; bottom: 10px; }
+.bub .btick .i { width: 16px; height: 16px; }
+.turn { margin-top: 16px; padding-bottom: 8px; }
+.turn:empty { display: none; }
+.turn .reveal { text-align: center; display: flex; flex-direction: column; align-items: center; }
+.turn .reveal small, .warm .reveal small { display: block; font-size: .85rem; color: var(--muted); font-family: inherit; }
+.turn .reveal .alts { margin-top: 4px; }
+.tnote { text-align: center; color: var(--muted); font-size: .85rem; font-style: italic; margin-bottom: 10px; }
+.tprompt { background: var(--accent-soft); border-radius: var(--r); padding: 12px 16px; text-align: center; }
+.tprompt small { display: block; color: var(--accent); font-weight: 700; font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; }
+.tprompt b { font-size: 1.08rem; }
+.tbtns { display: flex; justify-content: center; gap: 18px; margin-top: 8px; }
+.tbtns .primary, .tbtns .secondary { flex: 1; }
+.tdone { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 10px 0; }
+.tdone b { font-size: 1.3rem; }
+.tdone span { color: var(--muted); }
+.ear { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.earq { color: var(--muted); font-size: .88rem; }
+.earplay { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.earrow { display: flex; gap: 10px; width: 100%; }
+.earrow .cin { flex: 1; }
+.earrow .cin input { font-size: 1.4rem; font-weight: 700; width: 100%; min-width: 0; border: 0; background: transparent; color: var(--ink); padding: 10px 0; outline: none; }
+.cin.right { border-color: var(--good); background: var(--good-soft); }
+.cin.wrong { border-color: var(--bad); background: var(--bad-soft); }
+.earfb { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-bottom: 10px; }
+.earfb b { font-size: 1.15rem; }
+.earfb.good b { color: var(--good); }
+.earfb.bad b { color: var(--bad); }
+.earfb .jp { font-size: 1.2rem; font-weight: 600; }
+.earfb small { color: var(--muted); }
+#earFb { width: 100%; }
+#earFb .primary { width: 100%; }
+.warmbar { flex: none; margin-bottom: 12px; height: 8px; }
+.warm { text-align: center; }
+.wtag { color: var(--muted); font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+.wja { font-size: 2rem; font-weight: 700; margin: 10px 0 4px; line-height: 1.3; }
+.wkana { font-size: 1.1rem; color: var(--ink-2); }
+.wro { color: var(--accent); }
+.wen { font-weight: 600; margin-top: 2px; }
+.upnext.warmcard .upicon { background: linear-gradient(135deg, #fde68a, #fb923c); color: #7c2d12; }
+.bub .bmore[hidden], .turn .reveal[hidden], .warm [hidden] { display: none; }
+.earrow .primary { flex: none; width: auto; padding-left: 22px; padding-right: 22px; margin: 0; }
+.earrow .cin { min-width: 0; }

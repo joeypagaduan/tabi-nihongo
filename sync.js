@@ -50,7 +50,7 @@ async function init() {
 
   // ----- local <-> remote -----
   // A profile's synced state. `at` holds when each field last changed.
-  const FIELDS = { favs: [], stats: {}, tripDate: null, sessions: {}, progress: {}, activity: {}, settings: {}, photo: null, flight: null, diet: null, cards: [], checklist: null, plan: [], knownLog: {}, hotels: [], team: null };
+  const FIELDS = { favs: [], stats: {}, tripDate: null, sessions: {}, progress: {}, activity: {}, settings: {}, photo: null, flight: null, diet: null, cards: [], checklist: null, plan: [], knownLog: {}, hotels: [], team: null, sayLog: {}, sayStats: {}, talk: {}, warmup: null };
   const readLocal = () => {
     const d = { at: {}, updatedAt: TN.pstore.get("updatedAt", 0), resetAt: TN.pstore.get("resetAt", 0) };
     for (const k in FIELDS) { d[k] = TN.pstore.get(k, FIELDS[k]); d.at[k] = TN.pstore.get("at:" + k, 0); }
@@ -69,7 +69,7 @@ async function init() {
   //    (unless a newer "reset progress" makes a side's copy stale);
   //  - sessions: the most recently updated copy of each session wins;
   //  - saved phrases, trip date, settings and photo: whichever side changed that field last wins.
-  const GROW = ["stats", "progress", "activity", "sessions", "knownLog"];
+  const GROW = ["stats", "progress", "activity", "sessions", "knownLog", "sayLog", "sayStats", "talk"];
   function merge(a, b) {
     const at = (x, k) => (x.at && x.at[k]) || 0;
     const resetAt = Math.max(a.resetAt || 0, b.resetAt || 0);
@@ -93,13 +93,16 @@ async function init() {
       })),
       activity: union("activity", (x, y) => Math.max(x, y)),
       knownLog: union("knownLog", (x, y) => Math.max(x, y)),
+      sayLog: union("sayLog", (x, y) => ({ n: Math.max(x.n || 0, y.n || 0), ok: Math.max(x.ok || 0, y.ok || 0), sh: Math.max(x.sh || 0, y.sh || 0) })),
+      sayStats: union("sayStats", (x, y) => ({ c: Math.max(x.c || 0, y.c || 0), w: Math.max(x.w || 0, y.w || 0) })),
+      talk: union("talk", (x, y) => ({ best: Math.max(x.best || 0, y.best || 0), plays: Math.max(x.plays || 0, y.plays || 0) })),
       sessions: union("sessions", (x, y) => ((y.updatedAt || 0) > (x.updatedAt || 0) ? y : x)),
       at: {},
       updatedAt: Math.max(a.updatedAt || 0, b.updatedAt || 0),
       resetAt,
     };
     for (const k of GROW) out.at[k] = Math.max(at(a, k), at(b, k));
-    for (const k of ["favs", "tripDate", "settings", "photo", "flight", "diet", "cards", "checklist", "plan", "hotels", "team"]) {
+    for (const k of ["favs", "tripDate", "settings", "photo", "flight", "diet", "cards", "checklist", "plan", "hotels", "team", "warmup"]) {
       const src = at(b, k) > at(a, k) ? b : a;
       out[k] = src[k] ?? FIELDS[k];
       out.at[k] = at(src, k);

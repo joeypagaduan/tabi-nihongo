@@ -99,6 +99,7 @@
     if (!it) return;
     const st = stats[it.id] || (stats[it.id] = { c: 0, w: 0 });
     if (level === "good") { st.c++; schedule(st, true); }
+    else if (level === "miss") { st.w++; schedule(st, false); }
     else {
       const before = st.due;
       const trial = { ...st }; schedule(trial, true, true);
@@ -566,6 +567,7 @@
       <h1 class="title">Practice</h1>
       <p class="sub">${passedCount}/${PATH.length} levels complete. Questions get harder as you learn each item.</p>
       ${dueCard()}
+      ${window.Talk?.practiceRow() || ""}
       ${open.length ? `<h3 class="sec">Continue where you left off</h3><div class="hscroll">${open.map(continueCard).join("")}</div>` : ""}
       <nav class="seg-scroll">${PTABS.map(([k, l]) => `<button class="segtab ${k === tab ? "on" : ""}" data-ptab="${k}">${l}</button>`).join("")}</nav>
       <div id="ptab">${
@@ -596,5 +598,5 @@
     else if (e.key === "Enter" && !e.target.closest?.("button, a")) $("[data-p=next]")?.click(); // focused buttons handle Enter themselves
   });
 
-  window.Practice = { sayResult, renderPractice, openDeck, renderSession, openSessions, openFor, continueCard, nextLevel, reload, canon, DECKS, dueCard, dueCount, levelsPassed: () => PATH.filter((l) => passed(l.id)).length };
+  window.Practice = { sayResult, dueItems, renderPractice, openDeck, renderSession, openSessions, openFor, continueCard, nextLevel, reload, canon, DECKS, dueCard, dueCount, levelsPassed: () => PATH.filter((l) => passed(l.id)).length };
 })();
