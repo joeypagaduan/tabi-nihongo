@@ -20,6 +20,9 @@ A small, offline-friendly web app for learning enough Japanese for a trip: readi
 - **Getting to MagicCon:** step-by-step Tokyo Station → Kaihin-Makuhari → Makuhari Messe, with station words and a practice deck.
 - **Money:** yen converter (live rate when online, offline fallback), tax calculator, price-tag words, coins & notes.
 - **Numbers drills:** prices, 〜人, 〜つ, 〜時/分, 〜枚, 〜番線.
+- **Hotel cards:** hotel name, address and phone in Japanese with stay dates; shows “Please take me to this hotel” with a call button.
+- **Help & emergency:** 110, 119, the Japan Visitor Hotline and the U.S. Embassy one tap from Home, plus big-print help phrases and tonight's hotel.
+- **Practice buddies:** link accounts with a 6-character code to see each other's day on Home (`teams/{code}` in Firestore; only a small summary is shared).
 - **Dino mode:** a per-person setting with jungle colors, dino icons, a roar and a running cartoon T-rex for celebrations, dino greetings and praise, and a Dino tab and drill with 40 dinosaur words and phrases.
 - **Speaking practice:** mic button on cards and “Say it” questions in Practice, checked with the browser's speech recognition (Chrome, Edge, Safari; needs internet).
 - **Kanji for signs:** 40 sign kanji with readings and real-sign examples, plus drills.
@@ -58,7 +61,7 @@ The service worker names its cache after `APP_VERSION`, so installed copies upda
 ## Cloud sync (Firebase)
 - `firebase-config.js` holds the public web config. Set it to `null` to turn sync off.
 - `sync.js` loads the Firebase SDK only when a config is present. Each profile uses its own Firebase app instance, so different people can be signed in on one device. Data goes to `users/{uid}` in Firestore.
-- `firestore.rules` limits each user to their own document. Deploy with `firebase deploy --only firestore:rules`.
+- `firestore.rules` limits each user to their own document, and lets buddy-team members share only their own summary. Deploy with `firebase deploy --only firestore:rules`.
 - In the Firebase console (Authentication), the **Google** sign-in provider must be enabled, and the site's domain must be in **Authorized domains**.
 
 ## Regenerating kana readings

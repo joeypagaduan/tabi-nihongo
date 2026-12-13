@@ -2,9 +2,20 @@
 // For every release: bump APP_VERSION and add an entry at the TOP of CHANGELOG
 // (minor version for new features, patch version for fixes).
 // The service worker reads this file too, so a new version also refreshes the offline cache.
-self.APP_VERSION = "1.15.0";
+self.APP_VERSION = "1.16.0";
 
 self.CHANGELOG = [
+  {
+    version: "1.16.0", date: "2026-12-13", title: "Hotel cards, help & practice buddies",
+    added: [
+      "Hotel cards (Show cards → Hotels): your hotel's name, address and phone in Japanese with check-in and check-out dates. Shows “Please take me to this hotel” for taxi drivers, with a button to call the hotel",
+      "Help & emergency page, one tap from the Help button on Home: call 110, 119, the 24-hour English Japan Visitor Hotline or the U.S. Embassy; show tonight's hotel or the embassy address; and big-print phrases for getting help, being lost and feeling sick",
+      "Practice buddies (Settings → Profile): link with someone using a 6-character code and see each other's day on Home, with answers vs goal and streaks, plus a celebration when you've all met your goals. Only that summary is shared",
+      "Hotel card and Help tiles in Explore",
+    ],
+    changed: [],
+    removed: [],
+  },
   {
     version: "1.15.0", date: "2026-12-12", title: "Dino mode 🦖",
     added: [

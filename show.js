@@ -1,7 +1,7 @@
 // Show cards: big Japanese to hand to staff, an allergy & diet card builder, and your own cards
 // (taxi addresses, hotel names). The full-screen view has a reply pad and a writing pad for staff.
 (function () {
-  const SHOW_TABS = [["cards", "Phrases"], ["diet", "Allergy & diet"], ["mine", "My cards"]];
+  const SHOW_TABS = [["cards", "Phrases"], ["hotel", "Hotels"], ["diet", "Allergy & diet"], ["mine", "My cards"]];
   // Templates for your own cards: [label, japanese line above your text, english]
   const MY_KINDS = {
     taxi: ["Taxi to an address", "この住所までお願いします。", "To this address, please."],
@@ -46,7 +46,8 @@
       <nav class="seg-scroll">${SHOW_TABS.map(([k, l]) => `<a class="segtab ${k === tab ? "on" : ""}" href="#show/${k}">${l}</a>`).join("")}</nav>
       <div id="showBody"></div>`;
     const body = $("#showBody");
-    if (tab === "diet") dietTab(body);
+    if (tab === "hotel") hotelTab(body);
+    else if (tab === "diet") dietTab(body);
     else if (tab === "mine") mineTab(body);
     else cardsTab(body);
   }
@@ -176,6 +177,96 @@
     };
   }
 
+  // ---------- Hotels ----------
+  // Stored per profile (synced) as [{ id, name, nameEn, address, phone, from, to }], dates "YYYY-MM-DD".
+  const getHotels = () => (Array.isArray(pstore.get("hotels", [])) ? pstore.get("hotels", []) : [])
+    .slice().sort((a, b) => (a.from || "9999").localeCompare(b.from || "9999"));
+  // Tonight's hotel: the stay that includes today, else the next one, else the last one.
+  function currentHotel() {
+    const list = getHotels(), today = dayKey();
+    return list.find((h) => h.from && h.to && h.from <= today && today < h.to)
+      || list.find((h) => h.from && h.from >= today) || list[list.length - 1] || null;
+  }
+  const fmtDay = (d) => (d ? new Date(d + "T12:00").toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "");
+  const stay = (h) => (h.from || h.to ? `${fmtDay(h.from) || "?"} – ${fmtDay(h.to) || "?"}` : "");
+  const telHref = (n) => "tel:" + String(n).replace(/[^\d+]/g, "");
+  function showHotel(h) {
+    openShow({
+      head: "このホテルまでお願いします。",
+      ja: [h.name, h.address].filter(Boolean).join("\n"),
+      en: ["Please take me to this hotel.", h.nameEn].filter(Boolean).join("\n"),
+      label: h.nameEn || h.name, plain: true, tel: h.phone, telLabel: "ホテルに電話 · Call the hotel",
+    });
+  }
+
+  function hotelTab(body) {
+    const list = getHotels(), cur = currentHotel();
+    body.innerHTML = `
+      <p class="sub">Save each hotel's name and address in Japanese. Show it to a taxi driver, or to anyone if you get lost. Copy them from your booking confirmation or the hotel's Japanese website.</p>
+      ${list.length ? `<div class="hlist">${list.map((h) => `
+        <div class="hotel ${cur && cur.id === h.id ? "now" : ""}">
+          <button class="hbody" data-hotel-show="${esc(h.id)}">
+            ${cur && cur.id === h.id ? `<span class="hnow">${dayKey() >= (h.from || "") ? "Tonight" : "Next"}</span>` : ""}
+            <b class="jp">${esc(h.name)}</b>
+            ${h.nameEn ? `<small>${esc(h.nameEn)}</small>` : ""}
+            <span class="jp haddr">${esc(h.address)}</span>
+            ${stay(h) ? `<small>${esc(stay(h))}</small>` : ""}
+          </button>
+          <div class="hact">
+            <button class="iconbtn" data-hotel-show="${esc(h.id)}" aria-label="Show full screen">${icon("expand")}</button>
+            ${h.phone ? `<a class="iconbtn" href="${esc(telHref(h.phone))}" aria-label="Call ${esc(h.nameEn || h.name)}">${icon("phone")}</a>` : ""}
+            <button class="iconbtn" data-hotel-edit="${esc(h.id)}" aria-label="Edit">${icon("pencil")}</button>
+          </div>
+        </div>`).join("")}</div>` : `<div class="empty-msg">No hotels yet. Add the one you're staying at near Makuhari.</div>`}
+      <button class="primary" data-hotel-new>${icon("plus")} Add a hotel</button>`;
+    body.onclick = (e) => {
+      const sh = e.target.closest("[data-hotel-show]"), ed = e.target.closest("[data-hotel-edit]");
+      if (sh) showHotel(list.find((h) => h.id === sh.dataset.hotelShow));
+      else if (ed) editHotel(list.find((h) => h.id === ed.dataset.hotelEdit));
+      else if (e.target.closest("[data-hotel-new]")) editHotel(null);
+    };
+  }
+
+  function editHotel(hotel) {
+    const h = hotel || { id: "h" + Date.now().toString(36), name: "", nameEn: "", address: "", phone: "", from: "", to: "" };
+    const sh = $("#sheet");
+    sh.innerHTML = `<form class="sheet flight" role="dialog" aria-modal="true" aria-label="${hotel ? "Edit hotel" : "Add a hotel"}">
+      <div class="grab"></div>
+      <h2>${icon("bed")} ${hotel ? "Edit hotel" : "Add a hotel"}</h2>
+      <label class="field"><span>Hotel name in Japanese</span><input name="name" value="${esc(h.name)}" required maxlength="80" placeholder="e.g. ホテル〇〇幕張" class="jp"></label>
+      <label class="field"><span>Name in English (optional)</span><input name="nameEn" value="${esc(h.nameEn)}" maxlength="80" placeholder="e.g. Hotel ___ Makuhari"></label>
+      <label class="field"><span>Address in Japanese</span><textarea name="address" rows="3" required maxlength="200" placeholder="e.g. 千葉県千葉市美浜区…" class="jp">${esc(h.address)}</textarea></label>
+      <label class="field"><span>Phone (optional)</span><input name="phone" type="tel" value="${esc(h.phone)}" maxlength="30" placeholder="e.g. 043-123-4567"></label>
+      <div class="frow">
+        <label class="field"><span>Check-in</span><input name="from" type="date" value="${esc(h.from)}"></label>
+        <label class="field"><span>Check-out</span><input name="to" type="date" value="${esc(h.to)}"></label>
+      </div>
+      <div class="rbtns">
+        <button class="primary" type="submit">Save</button>
+        ${hotel ? `<button class="secondary danger" type="button" data-h="delete">Delete hotel</button>` : ""}
+        <button class="secondary" type="button" data-h="cancel">Cancel</button>
+      </div>
+    </form>`;
+    sh.hidden = false;
+    requestAnimationFrame(() => sh.classList.add("open"));
+    const form = sh.querySelector("form");
+    const all = () => (Array.isArray(pstore.get("hotels", [])) ? pstore.get("hotels", []) : []);
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const v = Object.fromEntries(["name", "nameEn", "address", "phone", "from", "to"].map((k) => [k, form[k].value.trim()]));
+      if (v.from && v.to && v.to <= v.from) { toast("Check-out should be after check-in"); return; }
+      pstore.set("hotels", [...all().filter((x) => x.id !== h.id), { ...h, ...v }]);
+      closeProfiles(); route(); toast("Hotel saved");
+    };
+    sh.onclick = (e) => {
+      const act = e.target.closest("[data-h]")?.dataset.h;
+      if (act === "delete" && confirm("Delete this hotel?")) {
+        pstore.set("hotels", all().filter((x) => x.id !== h.id));
+        closeProfiles(); route(); toast("Hotel deleted");
+      } else if (act === "cancel" || e.target === sh) closeProfiles();
+    };
+  }
+
   // ---------- Full-screen card with reply pad ----------
   let wakeLock = null;
   function closeShow() {
@@ -217,6 +308,7 @@
           ${card.en ? `<div class="sc-en">${esc(card.en).replace(/\n/g, "<br>")}</div>` : ""}
         </div>
         <div class="sc-bottom">
+          ${card.tel ? `<a class="sc-reply sc-call" href="${esc(telHref(card.tel))}">${icon("phone")}<span><b class="jp">${esc((card.telLabel || "電話 · Call").split(" · ")[0])}</b><small>${esc((card.telLabel || "電話 · Call").split(" · ")[1] || "")} · ${esc(card.tel)}</small></span></a>` : ""}
           <button class="sc-reply" data-sc="reply">${icon("chat")}<span><b class="jp">お返事はこちら</b><small>Reply pad for staff</small></span></button>
         </div>`;
     };
@@ -269,6 +361,7 @@
     mainView();
   }
 
+  window.Hotels = { list: getHotels, current: currentHotel, show: showHotel, edit: editHotel, stay };
   window.renderShow = renderShow;
   window.openShow = openShow;
   window.closeShow = closeShow;

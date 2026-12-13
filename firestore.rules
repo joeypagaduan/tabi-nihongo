@@ -11,6 +11,45 @@ service cloud.firestore {
         && request.resource.data.updatedAt is number
         && request.resource.data.resetAt is number;
     }
+    // Practice buddies: a small shared summary per team, keyed by a 6-character code.
+    // Members can read it. Anyone signed in can join by adding only themselves (up to 6 people);
+    // each person can only write their own summary; a member can leave; the last one can delete it.
+    match /teams/{code} {
+      function me() { return request.auth.uid; }
+      function signedIn() { return request.auth != null; }
+      function validCode() { return code.matches('^[A-Z2-9]{6}$'); }
+      function validPerson(p) {
+        return p.keys().hasOnly(['name', 'streak', 'today', 'goal', 'day', 'known', 'dino', 'at'])
+          && p.name is string && p.name.size() <= 40
+          && p.streak is int && p.today is int && p.goal is int && p.known is int
+          && p.day is string && p.day.size() == 10 && p.dino is bool && p.at is int;
+      }
+      function newData() { return request.resource.data; }
+      function onlyMyEntry() {
+        return newData().people.diff(resource.data.people).affectedKeys().hasOnly([me()])
+          && (!(me() in newData().people) || validPerson(newData().people[me()]));
+      }
+      allow get: if signedIn() && me() in resource.data.members;
+      allow list: if false;
+      allow create: if signedIn() && validCode()
+        && newData().keys().hasOnly(['members', 'people', 'createdAt'])
+        && newData().members == [me()]
+        && newData().people.keys().hasOnly([me()]) && validPerson(newData().people[me()])
+        && newData().createdAt is int;
+      allow update: if signedIn()
+        && newData().diff(resource.data).affectedKeys().hasOnly(['members', 'people'])
+        && newData().members.size() <= 6
+        && onlyMyEntry()
+        && (
+          // a member updating their own summary
+          (me() in resource.data.members && newData().members == resource.data.members && me() in newData().people)
+          // joining: add only yourself, with your summary
+          || (!(me() in resource.data.members) && newData().members == resource.data.members.concat([me()]) && me() in newData().people)
+          // leaving: remove only yourself and your summary
+          || (me() in resource.data.members && newData().members == resource.data.members.removeAll([me()]) && !(me() in newData().people))
+        );
+      allow delete: if signedIn() && resource.data.members == [me()];
+    }
     match /{document=**} {
       allow read, write: if false;
     }

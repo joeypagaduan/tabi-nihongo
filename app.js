@@ -35,7 +35,7 @@ const profile = () => profiles.find((p) => p.id === activeId);
 const saveProfiles = () => store.set("profiles", profiles);
 
 // Keys that sync to the cloud when a profile is signed in.
-const SYNCED = ["favs", "stats", "tripDate", "sessions", "progress", "activity", "settings", "photo", "flight", "diet", "cards", "checklist", "plan", "knownLog"];
+const SYNCED = ["favs", "stats", "tripDate", "sessions", "progress", "activity", "settings", "photo", "flight", "diet", "cards", "checklist", "plan", "knownLog", "hotels", "team"];
 const pstore = {
   get: (key, fallback, pid = activeId) => store.get(`p:${pid}:${key}`, fallback),
   set(key, val, pid = activeId) {
@@ -142,6 +142,10 @@ const ICON_PATHS = {
   bookmark: '<path d="M6 3h12v18l-6-4.5L6 21z"/>',
   palette: '<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.8-1.7H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2" fill="currentColor"/><circle cx="10" cy="7" r="1.2" fill="currentColor"/><circle cx="14.5" cy="7" r="1.2" fill="currentColor"/>',
   dino: '<path d="M4 20v-3.5c0-2.5 1.6-4.4 4-5.2V8.5C8 5.5 10.2 3 13.5 3h2.8C18.9 3 21 5 21 7.6v.6c0 .9-.7 1.6-1.6 1.6H16v2.4c0 3.7-2.2 6.4-5.4 7.3L9 20"/><path d="M8 20v-2.5M12 19.6V17"/><circle cx="16.5" cy="6.4" r=".9" fill="currentColor"/><path d="M13 13.4l2 1.4"/>',
+  phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
+  bed: '<path d="M3 18V6M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="2"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.2c3.2-.4 5.5 1.9 5.5 5.3"/>',
+  sos: '<circle cx="12" cy="12" r="9"/><path d="M12 7v6"/><circle cx="12" cy="16.5" r=".8" fill="currentColor"/>',
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/>',
   speaker: '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>',
   star: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/>',
@@ -629,6 +633,8 @@ const TILES = [
   ["#trip", "plane", "Trip planner", "Checklist & itinerary"],
   ["#practice/d-numbers", "数", "Numbers", "Prices, people, times"],
   ["#learn/slang", "😎", "Slang", "Talk like a friend"],
+  ["#show/hotel", "bed", "Hotel card", "Show the address to a taxi"],
+  ["#help", "sos", "Help & emergency", "110, 119, phrases"],
   ["#settings/share", "share", "Share the app", "Link or QR code"],
 ];
 
@@ -675,9 +681,12 @@ function renderHome() {
       </div>
     </section>
 
-    <label class="searchbox">${icon("search")}
-      <input id="gsearch" type="search" placeholder="Search phrases, words, signs…" autocomplete="off">
-    </label>
+    <div class="searchrow">
+      <label class="searchbox">${icon("search")}
+        <input id="gsearch" type="search" placeholder="Search phrases…" aria-label="Search phrases, words and signs" autocomplete="off">
+      </label>
+      <a class="helpbtn" href="#help" aria-label="Help and emergency">${icon("sos")}<span>Help</span></a>
+    </div>
     <div id="homeBody">
       ${installCard()}
       ${window.Practice?.dueCard() || ""}
@@ -689,10 +698,12 @@ function renderHome() {
             <span>${nextOpen ? `Resume · ${nextOpen.i} of ${nextOpen.qs.length} done` : esc(next.sub)}</span></span>
           <span class="upgo">${icon("play")}</span>
         </a>` : ""}
+      <div id="teamSlot">${window.Team?.homeCard() || ""}</div>
       ${window.Progress?.homeCard() || ""}
       <h3 class="sec">Phrase of the day</h3>
       <div class="list">${itemCard(ph, { showCat: true })}</div>
     </div>`;
+  window.Team?.checkCelebrate();
 
   const body = $("#homeBody");
   const home = body.innerHTML;
@@ -1194,15 +1205,18 @@ function settingsProfile(body) {
       <button data-act="people"><span>Switch or add a person</span><b>${plural(profiles.length, "person").replace("persons", "people")} ${icon("chevron")}</b></button>
     </div>
     ${window.FIREBASE_CONFIG ? `<h3 class="sec">Sync</h3>${syncSection()}` : ""}
+    ${window.Team?.settingsHtml() || ""}
     <h3 class="sec">Data</h3>
     <div class="settings">
       <button data-act="reset"><span>Reset practice progress</span>${icon("chevron")}</button>
       ${profiles.length > 1 ? `<button data-act="delete" class="danger"><span>Remove ${esc(p.name)} from this device</span>${icon("chevron")}</button>` : ""}
     </div>`;
   body.onclick = (e) => {
+    if (e.target.closest("[data-team]")) { window.Team.onSettingsClick(e, body, () => settingsProfile(body)); return; }
     const act = e.target.closest("[data-act]")?.dataset.act;
     if (act) profileAction(act);
   };
+  body.onsubmit = (e) => window.Team?.onSettingsSubmit(e, () => settingsProfile(body));
 }
 
 function settingsAbout(body) {
@@ -1348,7 +1362,7 @@ function route() {
   const tab = TABS.includes(a) ? a : a === "s" ? "practice" : "home";
   if (a !== "s" && !(a === "practice" && b)) window.lastPage = location.hash || "#home"; // where "exit" returns to
   document.body.classList.toggle("focus", a === "s");
-  document.querySelectorAll(".tabbar a").forEach((x) => x.classList.toggle("active", EXPLORE_PAGES.includes(a) ? x.dataset.tab === "explore" : !["settings", "progress"].includes(a) && x.dataset.tab === tab));
+  document.querySelectorAll(".tabbar a").forEach((x) => x.classList.toggle("active", EXPLORE_PAGES.includes(a) ? x.dataset.tab === "explore" : !["settings", "progress", "help"].includes(a) && x.dataset.tab === tab));
   $("#settingsBtn").classList.toggle("on", a === "settings");
   view.classList.remove("enter"); void view.offsetWidth; view.classList.add("enter");
   requestAnimationFrame(() => view.querySelector(".seg-scroll .segtab.on")?.scrollIntoView({ inline: "center", block: "nearest" }));
@@ -1362,6 +1376,7 @@ function route() {
   else if (a === "trip") window.renderTrip(b);
   else if (a === "progress") window.renderProgress();
   else if (a === "explore") renderExplore();
+  else if (a === "help") window.renderHelp();
   else renderHome();
 }
 

@@ -21,7 +21,7 @@ async function init() {
     import(`${SDK}/firebase-firestore.js`),
   ]);
   const { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } = authMod;
-  const { getFirestore, doc, getDoc, setDoc, onSnapshot } = fsMod;
+  const { getFirestore, doc, getDoc, setDoc, onSnapshot, updateDoc, deleteDoc, arrayUnion, arrayRemove, deleteField } = fsMod;
 
   // One Firebase app per profile, so each profile keeps its own sign-in on a shared device.
   const pid = TN.activeId;
@@ -50,7 +50,7 @@ async function init() {
 
   // ----- local <-> remote -----
   // A profile's synced state. `at` holds when each field last changed.
-  const FIELDS = { favs: [], stats: {}, tripDate: null, sessions: {}, progress: {}, activity: {}, settings: {}, photo: null, flight: null, diet: null, cards: [], checklist: null, plan: [], knownLog: {} };
+  const FIELDS = { favs: [], stats: {}, tripDate: null, sessions: {}, progress: {}, activity: {}, settings: {}, photo: null, flight: null, diet: null, cards: [], checklist: null, plan: [], knownLog: {}, hotels: [], team: null };
   const readLocal = () => {
     const d = { at: {}, updatedAt: TN.pstore.get("updatedAt", 0), resetAt: TN.pstore.get("resetAt", 0) };
     for (const k in FIELDS) { d[k] = TN.pstore.get(k, FIELDS[k]); d.at[k] = TN.pstore.get("at:" + k, 0); }
@@ -99,7 +99,7 @@ async function init() {
       resetAt,
     };
     for (const k of GROW) out.at[k] = Math.max(at(a, k), at(b, k));
-    for (const k of ["favs", "tripDate", "settings", "photo", "flight", "diet", "cards", "checklist", "plan"]) {
+    for (const k of ["favs", "tripDate", "settings", "photo", "flight", "diet", "cards", "checklist", "plan", "hotels", "team"]) {
       const src = at(b, k) > at(a, k) ? b : a;
       out[k] = src[k] ?? FIELDS[k];
       out.at[k] = at(src, k);
@@ -152,7 +152,7 @@ async function init() {
     const local = readLocal();
     const remote = { ...JSON.parse(r.data || "{}"), updatedAt: r.updatedAt || 0, resetAt: r.resetAt || 0 };
     const merged = merge(local, remote);
-    if (!same(merged, local)) { writeLocal(merged); TN.refresh(); }
+    if (!same(merged, local)) { writeLocal(merged); TN.refresh(); watchTeam(); }
     return !same(merged, remote);
   }
 
@@ -165,6 +165,86 @@ async function init() {
     else synced();
   }
   const syncNow = () => pullAndMerge().catch(fail);
+
+  // ----- Practice buddies -----
+  // A small shared doc at teams/{code}: { members: [uid…], people: { uid: summary }, createdAt }.
+  // Each person writes only their own summary (name, streak, today's answers, goal…), never their progress.
+  // The code is kept in the profile's synced "team" field, so your other devices follow along.
+  const team = { data: null, error: null };
+  TN.team = team;
+  const teamCode = () => TN.pstore.get("team", null)?.code || null;
+  const teamRef = (code) => doc(db, "teams", code);
+  let unsubTeam = null, watching = null, lastPublished = "", pubTimer = null;
+  const teamChanged = () => window.dispatchEvent(new CustomEvent("tn:team", { detail: { pid } }));
+
+  function watchTeam() {
+    const code = sync.user ? teamCode() : null;
+    if (code === watching) return;
+    unsubTeam?.(); unsubTeam = null; watching = code; team.data = null; lastPublished = "";
+    if (!code) { teamChanged(); return; }
+    unsubTeam = onSnapshot(teamRef(code), (snap) => {
+      const d = snap.exists() ? snap.data() : null;
+      if (!d || !(d.members || []).includes(sync.user?.uid)) { // the team was deleted, or you left on another device
+        team.data = null; unsubTeam?.(); unsubTeam = null; watching = null;
+        if (teamCode() === code) TN.pstore.set("team", null);
+        teamChanged(); return;
+      }
+      team.data = d; team.error = null; teamChanged();
+      publishSoon(0);
+    }, (e) => { team.error = String(e?.code || e); teamChanged(); });
+  }
+  function publishSoon(ms = 3000) {
+    clearTimeout(pubTimer);
+    pubTimer = setTimeout(() => publish().catch((e) => console.warn("Buddy update failed:", e)), ms);
+  }
+  async function publish() {
+    const code = teamCode(), uid = sync.user?.uid;
+    if (!code || !uid || !team.data || !navigator.onLine) return;
+    const mine = TN.mySummary();
+    const key = JSON.stringify({ ...mine, at: 0 });
+    const theirs = team.data.people?.[uid];
+    if (key === lastPublished && theirs) return;
+    if (theirs && JSON.stringify({ ...theirs, at: 0 }) === key) { lastPublished = key; return; }
+    await updateDoc(teamRef(code), { ["people." + uid]: mine });
+    lastPublished = key;
+  }
+  const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O or 1/I
+  const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => CODE_CHARS[b % CODE_CHARS.length]).join("");
+  const normCode = (c) => String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  sync.team = {
+    get code() { return teamCode(); },
+    async create() {
+      const uid = sync.user.uid, code = newCode();
+      await setDoc(teamRef(code), { members: [uid], people: { [uid]: TN.mySummary() }, createdAt: Date.now() });
+      TN.pstore.set("team", { code }); watchTeam();
+      return code;
+    },
+    async join(raw) {
+      const code = normCode(raw);
+      if (code.length !== 6) throw new Error("A buddy code has 6 letters and numbers.");
+      try {
+        await updateDoc(teamRef(code), { members: arrayUnion(sync.user.uid), ["people." + sync.user.uid]: TN.mySummary() });
+      } catch (e) {
+        if (e?.code === "not-found") throw new Error("No buddy code found. Check the code and try again.");
+        if (e?.code === "permission-denied") throw new Error("Couldn't join. That team may be full (up to 6 people).");
+        throw e;
+      }
+      TN.pstore.set("team", { code }); watchTeam();
+      return code;
+    },
+    async leave() {
+      const code = teamCode(), uid = sync.user.uid;
+      if (!code) return;
+      const others = (team.data?.members || []).filter((m) => m !== uid);
+      unsubTeam?.(); unsubTeam = null; watching = null; team.data = null;
+      TN.pstore.set("team", null);
+      try {
+        if (others.length) await updateDoc(teamRef(code), { members: arrayRemove(uid), ["people." + uid]: deleteField() });
+        else await deleteDoc(teamRef(code));
+      } finally { teamChanged(); }
+    },
+  };
+  window.addEventListener("tn:changed", (e) => { if (e.detail.pid === pid && teamCode()) publishSoon(); });
 
   // Live updates from other devices while the app is open.
   function listen() {
@@ -186,7 +266,7 @@ async function init() {
   window.addEventListener("online", () => { listen(); syncNow(); });
   window.addEventListener("offline", () => { if (sync.user) setStatus("offline"); });
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") { listen(); syncNow(); }
+    if (document.visibilityState === "visible") { listen(); syncNow(); if (teamCode()) publishSoon(500); }
     else if (timer) push().catch(fail); // flush before the app is backgrounded
   });
 
@@ -206,8 +286,10 @@ async function init() {
       TN.syncChanged();
       await syncNow();
       listen();
+      watchTeam();
     } else {
       stopListening();
+      unsubTeam?.(); unsubTeam = null; watching = null; team.data = null; teamChanged();
       clearTimeout(timer); clearTimeout(retryTimer); timer = null;
       sync.user = null;
       setStatus("idle", { lastSync: 0, lastError: null });

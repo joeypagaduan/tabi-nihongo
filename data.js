@@ -861,3 +861,36 @@ const DINO = {
     ["すごく大きい！", "すごくおおきい！", "sugoku ōkii!", "It's so big!"],
   ],
 };
+
+// ---------- Help & emergency ----------
+// Numbers checked 2026-12-13 against JNTO (japan.travel/en/plan/hotline) and the U.S. State Department listing.
+// [label, japanese label, number to dial, note]
+const HELP_CALLS = [
+  ["Police", "警察", "110", "Crime, accidents, lost and found"],
+  ["Ambulance / Fire", "救急車・消防", "119", "Medical emergencies and fire"],
+  ["Japan Visitor Hotline", "訪日外国人向けコールセンター", "050-3816-2787", "24 hours, in English: help with accidents, illness and disasters (+81-50-3816-2787 from a non-Japanese phone)"],
+  ["U.S. Embassy Tokyo", "アメリカ大使館", "03-3224-5000", "24 hours, including after-hours emergencies for U.S. citizens (+81-3-3224-5000)"],
+];
+const US_EMBASSY = { ja: "アメリカ合衆国大使館", address: "東京都港区赤坂1-10-5", en: "U.S. Embassy Tokyo, 1-10-5 Akasaka, Minato-ku, Tokyo" };
+// [japanese, romaji, english]
+const HELP_PHRASES = {
+  "Get help": [
+    ["助けてください！", "tasukete kudasai!", "Please help me!"],
+    ["救急車を呼んでください", "kyūkyūsha o yonde kudasai", "Please call an ambulance"],
+    ["警察を呼んでください", "keisatsu o yonde kudasai", "Please call the police"],
+    ["英語を話せる人はいますか？", "eigo o hanaseru hito wa imasu ka?", "Is there anyone who speaks English?"],
+  ],
+  "Lost": [
+    ["道に迷いました", "michi ni mayoimashita", "I'm lost"],
+    ["交番はどこですか？", "kōban wa doko desu ka?", "Where is the police box?"],
+    ["財布をなくしました", "saifu o nakushimashita", "I lost my wallet"],
+    ["パスポートをなくしました", "pasupōto o nakushimashita", "I lost my passport"],
+    ["携帯をなくしました", "keitai o nakushimashita", "I lost my phone"],
+  ],
+  "Sick or hurt": [
+    ["気分が悪いです", "kibun ga warui desu", "I feel sick"],
+    ["ここが痛いです", "koko ga itai desu", "It hurts here"],
+    ["病院に連れて行ってください", "byōin ni tsurete itte kudasai", "Please take me to a hospital"],
+    ["薬局はどこですか？", "yakkyoku wa doko desu ka?", "Where is a pharmacy?"],
+  ],
+};
