@@ -2,9 +2,15 @@
 // For every release: bump APP_VERSION and add an entry at the TOP of CHANGELOG
 // (minor version for new features, patch version for fixes).
 // The service worker reads this file too, so a new version also refreshes the offline cache.
-self.APP_VERSION = "1.16.0";
+self.APP_VERSION = "1.16.1";
 
 self.CHANGELOG = [
+  {
+    version: "1.16.1", date: "2026-12-13", title: "Clearer buddy-code error",
+    added: [],
+    changed: ["Joining with a mistyped buddy code now says to check the code, instead of suggesting the team is full"],
+    removed: [],
+  },
   {
     version: "1.16.0", date: "2026-12-13", title: "Hotel cards, help & practice buddies",
     added: [
