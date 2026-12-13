@@ -581,6 +581,18 @@ const TILES = [
   ["#settings/share", "share", "Share the app", "Link or QR code"],
 ];
 
+function renderExplore() {
+  view.innerHTML = `
+    <h1 class="title">Explore</h1>
+    <p class="sub">Everything in the app, in one place.</p>
+    <div class="tiles">${TILES.map(([href, ic, t, d]) => `
+      <a class="tile" href="${href}">
+        <span class="tic">${ICON_PATHS[ic] ? icon(ic) : `<span class="jp">${ic}</span>`}</span>
+        <b>${t}</b><small>${d}</small>
+      </a>`).join("")}
+    </div>`;
+}
+
 function renderHome() {
   const p = profile();
   const today = activity[dayKey()] || 0;
@@ -627,13 +639,6 @@ function renderHome() {
           <span class="upgo">${icon("play")}</span>
         </a>` : ""}
       ${window.Progress?.homeCard() || ""}
-      <h3 class="sec">Explore</h3>
-      <div class="tiles">${TILES.map(([href, ic, t, d]) => `
-        <a class="tile" href="${href}">
-          <span class="tic">${ICON_PATHS[ic] ? icon(ic) : `<span class="jp">${ic}</span>`}</span>
-          <b>${t}</b><small>${d}</small>
-        </a>`).join("")}
-      </div>
       <h3 class="sec">Phrase of the day</h3>
       <div class="list">${itemCard(ph, { showCat: true })}</div>
     </div>`;
@@ -1251,7 +1256,8 @@ window.TN = {
 // ---------- Router ----------
 const view = $("#view");
 const LEGACY = { kana: "learn/kana", phrases: "learn/phrases", signs: "learn/signs", mtg: "learn/mtg", quiz: "practice" };
-const TABS = ["home", "practice", "learn", "saved"];
+const TABS = ["home", "practice", "learn", "explore", "saved"];
+const EXPLORE_PAGES = ["explore", "show", "money", "trip"]; // pages opened from Explore light up its tab
 
 function route() {
   window.closeShow?.();
@@ -1260,7 +1266,7 @@ function route() {
   const tab = TABS.includes(a) ? a : a === "s" ? "practice" : "home";
   if (a !== "s" && !(a === "practice" && b)) window.lastPage = location.hash || "#home"; // where "exit" returns to
   document.body.classList.toggle("focus", a === "s");
-  document.querySelectorAll(".tabbar a").forEach((x) => x.classList.toggle("active", !["settings", "show", "money", "trip", "progress"].includes(a) && x.dataset.tab === tab));
+  document.querySelectorAll(".tabbar a").forEach((x) => x.classList.toggle("active", EXPLORE_PAGES.includes(a) ? x.dataset.tab === "explore" : !["settings", "progress"].includes(a) && x.dataset.tab === tab));
   $("#settingsBtn").classList.toggle("on", a === "settings");
   view.classList.remove("enter"); void view.offsetWidth; view.classList.add("enter");
   requestAnimationFrame(() => view.querySelector(".seg-scroll .segtab.on")?.scrollIntoView({ inline: "center", block: "nearest" }));
@@ -1273,6 +1279,7 @@ function route() {
   else if (a === "money") window.renderMoney();
   else if (a === "trip") window.renderTrip(b);
   else if (a === "progress") window.renderProgress();
+  else if (a === "explore") renderExplore();
   else renderHome();
 }
 
