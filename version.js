@@ -2,9 +2,20 @@
 // For every release: bump APP_VERSION and add an entry at the TOP of CHANGELOG
 // (minor version for new features, patch version for fixes).
 // The service worker reads this file too, so a new version also refreshes the offline cache.
-self.APP_VERSION = "1.10.0";
+self.APP_VERSION = "1.11.0";
 
 self.CHANGELOG = [
+  {
+    version: "1.11.0", date: "2026-12-12", title: "Speaking practice",
+    added: [
+      "Speaking practice: tap the mic on any phrase, word, sign, slang or MagicCon card, say it in Japanese, and see what was heard with Great / Close / Try again",
+      "“Say it” questions in Practice for items you already know, with 3 tries, a “Show the Japanese” hint and a “Can't talk now” button that switches the rest of the session to tap answers",
+      "Speaking practice switch in Settings → Display → Audio",
+      "Kana readings for every phrase, so the check works whether the recognizer writes kanji or kana",
+    ],
+    changed: [],
+    removed: [],
+  },
   {
     version: "1.10.0", date: "2026-12-12", title: "Kanji, trip planner, install & weekly recap",
     added: [
