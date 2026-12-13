@@ -19,6 +19,9 @@
     at: Date.now(),
   });
 
+  // Buddy summaries come from other people's devices: keep numbers whole and in a sane range.
+  const num = (v, max = 100000) => Math.max(0, Math.min(max, Math.floor(Number(v)) || 0));
+
   // A person's numbers as of today (a summary from yesterday means 0 answers so far today).
   function people() {
     const d = data(); if (!d) return [];
@@ -27,11 +30,11 @@
       const p = d.people?.[uid] || { name: "…", goal: 20 };
       const fresh = p.day === today;
       return {
-        uid, me: uid === me, name: uid === me ? profile().name : p.name || "Buddy",
-        today: uid === me ? activity[today] || 0 : fresh ? p.today || 0 : 0,
-        goal: uid === me ? settings.dailyGoal : p.goal || 20,
-        streak: uid === me ? streak() : p.day >= y ? p.streak || 0 : 0,
-        known: p.known || 0, dino: !!p.dino,
+        uid, me: uid === me, name: uid === me ? profile().name : String(p.name || "Buddy").slice(0, 40),
+        today: uid === me ? activity[today] || 0 : fresh ? num(p.today) : 0,
+        goal: uid === me ? settings.dailyGoal : num(p.goal, 1000) || 20,
+        streak: uid === me ? streak() : String(p.day) >= y ? num(p.streak) : 0,
+        known: num(p.known), dino: p.dino === true,
       };
     }).sort((a, b) => (b.me ? 1 : 0) - (a.me ? 1 : 0));
   }

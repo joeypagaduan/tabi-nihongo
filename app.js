@@ -133,6 +133,8 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const toKata = (s) => s.replace(/[ぁ-ゖ]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60));
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+// Links can carry a broken %-escape (typed by hand or truncated); keep the raw text instead of crashing.
+const safeDecode = (s) => { try { return decodeURIComponent(s); } catch { return s; } };
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
 const ICON_PATHS = {
@@ -1357,7 +1359,7 @@ const EXPLORE_PAGES = ["explore", "show", "money", "trip"]; // pages opened from
 
 function route() {
   window.closeShow?.();
-  const [a = "home", b] = (location.hash.slice(1) || "home").split("/").map(decodeURIComponent);
+  const [a = "home", b] = (location.hash.slice(1) || "home").split("/").map(safeDecode);
   if (LEGACY[a] && !b) { location.replace("#" + LEGACY[a]); return; }
   const tab = TABS.includes(a) ? a : a === "s" ? "practice" : "home";
   if (a !== "s" && !(a === "practice" && b)) window.lastPage = location.hash || "#home"; // where "exit" returns to
