@@ -70,7 +70,7 @@ const APP_URL = "https://joeypagaduan.github.io/tabi-nihongo/";
 const DEFAULT_SETTINGS = {
   countdownLive: true, countdownStyle: "dhms",
   theme: "system", accent: "red", textSize: "md", romaji: true, kanaHints: true,
-  dailyGoal: 20, speechRate: "normal", autoplay: true,
+  dailyGoal: 20, speechRate: "normal", autoplay: true, speaking: true,
   customAccent: { h: 200, l: 42 }, gradient: "off", gradTo: { h: 35, l: 48 },
 };
 const ACCENTS = { red: ["Hinomaru red", "#c8102e"], indigo: ["Indigo", "#4f46e5"], teal: ["Teal", "#0f8b8d"], purple: ["Wisteria", "#7c3aed"], sumi: ["Sumi ink", "#3f3f46"] };
@@ -137,6 +137,7 @@ const ICON_PATHS = {
   practice: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>',
   book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
   bookmark: '<path d="M6 3h12v18l-6-4.5L6 21z"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/>',
   speaker: '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>',
   star: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/>',
   expand: '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
@@ -251,6 +252,7 @@ function speak(text) {
 const speakItem = (it) => speak(it.kana ? it.kana.split(" / ")[0] : it.ja);
 
 // ---------- Shared UI ----------
+const canMic = (it) => settings.speaking && !!window.Speech?.available() && window.Speech.speakable(it);
 function itemCard(it, { showCat = false, mask = false } = {}) {
   const fav = favs.has(it.id);
   return `<article class="card ${mask ? "masked" : ""}" data-id="${esc(it.id)}">
@@ -264,6 +266,7 @@ function itemCard(it, { showCat = false, mask = false } = {}) {
     </div>
     <div class="actions">
       <button class="iconbtn" data-act="say" aria-label="Play audio">${icon("speaker")}</button>
+      ${canMic(it) ? `<button class="iconbtn" data-act="speak" aria-label="Practice saying it">${icon("mic")}</button>` : ""}
       <button class="iconbtn ${fav ? "on" : ""}" data-act="fav" aria-label="${fav ? "Remove from saved" : "Save"}">${icon("star")}</button>
       <button class="iconbtn" data-act="show" aria-label="Show full screen">${icon("expand")}</button>
     </div>
@@ -277,6 +280,7 @@ function onCardClick(e) {
   const btn = e.target.closest("[data-act]");
   const act = btn?.dataset.act;
   if (act === "say") speakItem(it);
+  else if (act === "speak") window.Speech.trySheet(it);
   else if (act === "fav") {
     favs.has(it.id) ? favs.delete(it.id) : favs.add(it.id);
     pstore.set("favs", [...favs]);
@@ -1046,6 +1050,9 @@ function settingsDisplay(body) {
       ${srow("Speech speed", "", `<div class="rowctl">${segOpt("speechRate", [["slow", "Slow"], ["normal", "Normal"], ["fast", "Fast"]])}
         <button class="iconbtn" data-test-voice aria-label="Test voice">${icon("speaker")}</button></div>`, true)}
       ${srow("Auto-play audio", "Speak the answer after each practice question", swOpt("autoplay", "Auto-play audio"))}
+      ${srow("Speaking practice", window.Speech?.available()
+        ? "A mic button on cards, and “Say it” questions in Practice once you know an item. Uses your browser's speech recognition, which needs internet"
+        : "Not available in this browser. Chrome, Edge and Safari support it", swOpt("speaking", "Speaking practice"))}
       ${canSpeak() ? "" : `<p class="muted pad">No Japanese voice found on this device. To hear audio, add a Japanese voice in your device's text-to-speech settings.</p>`}
     </div>
     <button class="linkbtn center" data-reset-display>Reset display settings</button>`;

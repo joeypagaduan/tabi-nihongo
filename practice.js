@@ -142,6 +142,14 @@
   const TYPES = ["recog", "recog", "reverse", "listen", "type"];
   const typable = (it) => it.kind !== "kanji" && !/[/_＿]/.test(it.ro) && canon(it.ro).length <= 18;
 
+  const SAY_SHARE = 0.3;
+  const sayOk = (it) => settings.speaking && !!window.Speech?.available() && Speech.speakable(it);
+  // Swap a "say it" question for a multiple-choice one (no mic here, or you can't talk right now).
+  function unSay(s, idx) {
+    const q = s.qs[idx], it = ITEMS.get(q.id), deck = DECKS[s.deck];
+    s.qs[idx] = Object.assign(makeQ(it, deck, deck.items(), "reverse"), { retry: q.retry, diff: q.diff });
+  }
+
   function optionField(it, type) {
     if (type === "recog") return it.kind === "kana" ? "ro" : "en";
     if (type === "reverse") return "ja";
@@ -167,8 +175,11 @@
     let type = forced || deck.type || TYPES[diff];
     if (type === "listen" && (!canSpeak() || it.kind === "kanji")) type = "reverse"; // a lone kanji has several readings
     if (type === "type" && !typable(it)) type = "reverse";
+    // Once you know an item, sometimes ask you to say it out loud.
+    if (!forced && !deck.type && diff >= 2 && sayOk(it) && Math.random() < SAY_SHARE) type = "say";
     const q = { id: it.id, type, diff, hint: !forced && diff === 0 };
     if (type === "type") q.answer = it.ro;
+    else if (type === "say") q.answer = it.ja;
     else {
       const f = optionField(it, type);
       q.answer = it[f];
@@ -224,6 +235,9 @@
       if (q.type === "type") return `<div class="pbig jp">${esc(it.ja)}</div><p class="ask">Type how it's read</p>`;
       return `<div class="pbig jp">${esc(it.ja)}</div><p class="ask">How is this read?</p>`;
     }
+    if (q.type === "say") return `<p class="ask">Say this in Japanese</p><div class="pen">“${esc(it.en)}”</div>
+      <button class="linkbtn" data-p="hint">Show the Japanese</button>
+      <div class="reveal jp" hidden>${esc(it.ja)}${it.kana ? `<small>${esc(it.kana)}</small>` : ""}<small>${esc(it.ro)}</small></div>`;
     if (q.type === "reverse") return `<p class="ask">How do you say</p><div class="pen">“${esc(it.en)}”</div>`;
     if (q.type === "type") return `<p class="ask">Type this in Japanese (romaji)</p><div class="pen">“${esc(it.en)}”</div>
       ${it.kind === "sign" || it.kind === "word" ? `<div class="phint jp">${esc(it.ja)}</div>` : ""}`;
@@ -233,6 +247,15 @@
   }
 
   function optsHtml(q, it, r) {
+    if (q.type === "say") {
+      if (r) return `<div class="heard ${r.ok ? "good" : "bad"}">${r.given ? `<span>Heard: <span class="jp">${esc(r.given)}</span></span>` : "<span>Skipped</span>"}</div>`;
+      return `<div class="speakbox">
+          <button class="psay" data-p="say" aria-label="Hear it">${icon("speaker")}</button>
+          <button class="mic" data-p="mic" aria-label="Start speaking">${icon("mic")}</button>
+          <span class="psay ghost" aria-hidden="true"></span>
+        </div>
+        <div class="heard" id="heard" aria-live="polite">Tap the mic and say it</div>`;
+    }
     if (q.type === "type") {
       return `<input id="tin" class="tin ${r ? (r.ok ? "right" : "wrong") : ""}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
         placeholder="Type romaji…" value="${esc(r?.given || "")}" ${r ? "disabled" : ""} enterkeyhint="done">`;
@@ -266,6 +289,7 @@
     const q = s.qs[s.i];
     const it = ITEMS.get(q.id);
     if (!deck || !it) { s.i++; saveSessions(); renderSession(id); return; }
+    if (q.type === "say" && !s.res[s.i] && (!sayOk(it) || s.noSay)) { unSay(s, s.i); saveSessions(); renderSession(id); return; }
     const r = s.res[s.i];
     const total = s.qs.length;
 
@@ -279,6 +303,7 @@
       <section class="pq">${promptHtml(q, it)}</section>
       <section class="popts ${q.type === "type" ? "typed" : ""}">${optsHtml(q, it, r)}</section>
       <footer class="pfoot ${r ? (r.ok ? "good" : "bad") : ""}">${r ? feedbackHtml(it, r)
+        : q.type === "say" ? `<button class="skip" data-p="notalk">Can't talk now</button><button class="skip" data-p="dunno">I don't know</button>`
         : q.type === "type" ? `<button class="primary" data-p="check">Check</button><button class="skip" data-p="dunno">I don't know</button>`
           : `<button class="skip" data-p="dunno">I don't know</button>`}</footer>
     </div>`;
@@ -289,11 +314,17 @@
       if (opt && !r) { answer(s, q.options[+opt.dataset.opt]); return; }
       const p = e.target.closest("[data-p]")?.dataset.p;
       if (p === "say") speakItem(it);
-      else if (p === "reveal") { const el = $(".reveal"); el.hidden = false; e.target.remove(); }
+      else if (p === "reveal" || p === "hint") { const el = $(".reveal"); el.hidden = false; e.target.remove(); if (p === "hint") q.hinted = true; }
+      else if (p === "mic") listenFor(s, q, it);
+      else if (p === "notalk") { // no more speaking questions this session
+        Speech.stop(); s.noSay = true;
+        s.qs.forEach((x, i) => { if (i >= s.i && x.type === "say") unSay(s, i); });
+        saveSessions(); renderSession(s.id); toast("No speaking questions for the rest of this session");
+      }
       else if (p === "check") answer(s, $("#tin").value.trim() || null);
-      else if (p === "dunno") answer(s, null);
+      else if (p === "dunno") { window.Speech?.stop(); answer(s, null); }
       else if (p === "next") { s.i++; s.updatedAt = Date.now(); saveSessions(); renderSession(s.id); }
-      else if (p === "exit") exitSession(s);
+      else if (p === "exit") { window.Speech?.stop(); exitSession(s); }
     };
     const tin = $("#tin");
     if (tin && !r) { tin.focus(); tin.onkeydown = (e) => { if (e.key === "Enter" && tin.value.trim()) answer(s, tin.value.trim()); }; }
@@ -301,11 +332,35 @@
     if (r) $("[data-p=next]")?.focus({ preventScroll: true });
   }
 
-  function answer(s, given) {
+  // Speaking: up to 3 tries. "Close" or a miss lets you try again; the third miss counts as wrong.
+  async function listenFor(s, q, it) {
+    const mic = $(".player .mic"), heard = $("#heard");
+    if (mic.classList.contains("listening")) { Speech.stop(); mic.classList.remove("listening"); heard.textContent = "Tap the mic and say it"; return; }
+    if (!(await Speech.ensureConsent())) return;
+    window.speechSynthesis?.cancel();
+    Speech.listen({
+      onStart: () => { mic.classList.add("listening"); heard.className = "heard"; heard.textContent = "Listening…"; },
+      onInterim: (t) => { heard.textContent = t; },
+      onDone: (alts) => {
+        mic.classList.remove("listening");
+        if (s.qs[s.i] !== q) return;
+        const res = Speech.score(it, alts);
+        q.tries = (q.tries || 0) + 1;
+        if (res.score >= Speech.PASS) { answer(s, res.heard, true); return; }
+        if (q.tries >= 3) { answer(s, res.heard, false); return; }
+        const [cls, msg] = Speech.verdict(res.score);
+        heard.className = "heard " + cls;
+        heard.innerHTML = `<b>${msg}</b><span>Heard: <span class="jp">${esc(res.heard)}</span> · ${3 - q.tries} ${q.tries === 2 ? "try" : "tries"} left</span>`;
+      },
+      onError: (m) => { mic.classList.remove("listening"); heard.className = "heard bad"; heard.textContent = m; },
+    });
+  }
+
+  function answer(s, given, okOverride) {
     const deck = DECKS[s.deck];
     const q = s.qs[s.i];
     const it = ITEMS.get(q.id);
-    const ok = q.type === "type" ? romajiMatch(given, q.answer) : given === q.answer;
+    const ok = okOverride ?? (q.type === "type" ? romajiMatch(given, q.answer) : given === q.answer);
     s.res[s.i] = { ok, given };
     const st = stats[it.id] || (stats[it.id] = { c: 0, w: 0 });
     ok ? st.c++ : st.w++;
@@ -326,7 +381,7 @@
     navigator.vibrate?.(ok ? 12 : [40, 60, 40]);
     if (settings.autoplay && (q.type !== "listen" || !ok)) speakItem(it);
     renderSession(s.id);
-    if (ok) Celebrate.burstFrom(document.querySelector(".opt.right") || document.querySelector(".pfoot .fbhead .i"));
+    if (ok) Celebrate.burstFrom(document.querySelector(".opt.right") || document.querySelector(".heard.good") || document.querySelector(".pfoot .fbhead .i"));
     if (before < settings.dailyGoal && before + 1 >= settings.dailyGoal) setTimeout(Celebrate.celebrateGoal, ok ? 250 : 0);
   }
 

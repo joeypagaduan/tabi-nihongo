@@ -20,6 +20,7 @@ A small, offline-friendly web app for learning enough Japanese for a trip: readi
 - **Getting to MagicCon:** step-by-step Tokyo Station → Kaihin-Makuhari → Makuhari Messe, with station words and a practice deck.
 - **Money:** yen converter (live rate when online, offline fallback), tax calculator, price-tag words, coins & notes.
 - **Numbers drills:** prices, 〜人, 〜つ, 〜時/分, 〜枚, 〜番線.
+- **Speaking practice:** mic button on cards and “Say it” questions in Practice, checked with the browser's speech recognition (Chrome, Edge, Safari; needs internet).
 - **Kanji for signs:** 40 sign kanji with readings and real-sign examples, plus drills.
 - **Trip planner:** pre-trip checklist (with your own items) and a day-by-day itinerary with the MagicCon schedule; synced.
 - **Weekly progress:** answers per day vs goal, 8-week totals, streaks, items known, reviews due.
@@ -58,3 +59,15 @@ The service worker names its cache after `APP_VERSION`, so installed copies upda
 - `sync.js` loads the Firebase SDK only when a config is present. Each profile uses its own Firebase app instance, so different people can be signed in on one device. Data goes to `users/{uid}` in Firestore.
 - `firestore.rules` limits each user to their own document. Deploy with `firebase deploy --only firestore:rules`.
 - In the Firebase console (Authentication), the **Google** sign-in provider must be enabled, and the site's domain must be in **Authorized domains**.
+
+## Regenerating kana readings
+
+`readings.js` holds kana readings for phrases, signs, slang and MagicCon items, used to check speaking practice. After changing that content:
+
+```sh
+npm i kuromoji@0.1.2   # in any scratch folder, once
+NODE_PATH=<that folder>/node_modules node tools/gen-readings.js data.js /tmp/readings.json
+node tools/check-readings.js data.js /tmp/readings.json   # lists readings that disagree with the romaji
+```
+
+Fix the mismatches by hand when merging into `readings.js` (the dictionary sometimes picks the wrong reading, e.g. 二人 as ににん).
