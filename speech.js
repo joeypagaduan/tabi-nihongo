@@ -6,7 +6,7 @@
   const PASS = 0.75, CLOSE = 0.5;
   const available = () => !!SR;
   // Things you'd actually say (not single kana, lone kanji, or templates with blanks).
-  const speakable = (it) => !!it && ["phrase", "word", "sign", "slang", "mtg", "number"].includes(it.kind)
+  const speakable = (it) => !!it && ["phrase", "word", "sign", "slang", "mtg", "number", "dino"].includes(it.kind)
     && !/[＿_]/.test(it.ja) && !it.ja.includes("→");
 
   // Compare on kana: full-width → normal, katakana → hiragana, no punctuation, spaces or long-vowel marks.

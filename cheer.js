@@ -25,6 +25,33 @@
     s.buffer = buf; fl.type = type; fl.frequency.value = freq; fl.Q.value = q; g.gain.value = vol;
     s.connect(fl).connect(g).connect(a.destination); s.start(at);
   }
+  // A cartoon roar: two detuned saws gliding down, a breathy noise layer, a 26 Hz "growl"
+  // wobble and a little grit, through a filter that opens and closes.
+  function roar(a) {
+    const at = a.currentTime, end = at + 1.35;
+    const out = a.createGain(); out.gain.setValueAtTime(0.0001, at);
+    out.gain.exponentialRampToValueAtTime(0.5, at + 0.09); out.gain.setValueAtTime(0.5, at + 0.75); out.gain.exponentialRampToValueAtTime(0.0001, end);
+    const lp = a.createBiquadFilter(); lp.type = "lowpass"; lp.Q.value = 3;
+    lp.frequency.setValueAtTime(500, at); lp.frequency.linearRampToValueAtTime(1500, at + 0.25); lp.frequency.linearRampToValueAtTime(420, end);
+    const grit = a.createWaveShaper(); const curve = new Float32Array(256);
+    for (let i = 0; i < 256; i++) { const x = i / 128 - 1; curve[i] = Math.tanh(x * 3); }
+    grit.curve = curve;
+    const growl = a.createGain(); growl.gain.value = 0.65;
+    const lfo = a.createOscillator(), depth = a.createGain(); lfo.frequency.value = 26; depth.gain.value = 0.35;
+    lfo.connect(depth).connect(growl.gain); lfo.start(at); lfo.stop(end);
+    [[1, 0], [0.5, 7]].forEach(([mul, det]) => {
+      const o = a.createOscillator(); o.type = "sawtooth"; o.detune.value = det;
+      o.frequency.setValueAtTime(115 * mul, at); o.frequency.linearRampToValueAtTime(150 * mul, at + 0.22); o.frequency.exponentialRampToValueAtTime(58 * mul, end);
+      o.connect(grit); o.start(at); o.stop(end);
+    });
+    const len = Math.floor(a.sampleRate * 1.35), buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    const n = a.createBufferSource(), bp = a.createBiquadFilter(), ng = a.createGain();
+    n.buffer = buf; bp.type = "bandpass"; bp.frequency.value = 650; bp.Q.value = 0.8; ng.gain.value = 0.5;
+    n.connect(bp).connect(ng).connect(growl); n.start(at);
+    grit.connect(growl).connect(lp).connect(out).connect(a.destination);
+  }
+
   const SOUNDS = {
     chime: ["Chime", (a) => { [1046.5, 1318.5, 1568].forEach((f, i) => tone(a, { f, t: i * 0.08, dur: 0.9, type: "triangle", vol: 0.18 })); }],
     bell: ["Temple bell", (a) => { tone(a, { f: 523.25, dur: 1.6, vol: 0.22 }); tone(a, { f: 1307, dur: 1.1, vol: 0.08 }); tone(a, { f: 2093, dur: 0.6, vol: 0.04 }); }],
@@ -36,6 +63,10 @@
     coin: ["Coin", (a) => { tone(a, { f: 987.8, dur: 0.08, type: "square", vol: 0.08 }); tone(a, { f: 1318.5, t: 0.08, dur: 0.4, type: "square", vol: 0.08 }); }],
     taiko: ["Taiko drum", (a) => { [0, 0.16].forEach((t) => { tone(a, { f: 140, f2: 55, t, dur: 0.45, vol: 0.7 }); noise(a, { t, dur: 0.08, vol: 0.25, freq: 900 }); }); }],
     sparkle: ["Sparkle", (a) => { [1568, 2093, 2637, 3136, 2637, 3520].forEach((f, i) => tone(a, { f, t: i * 0.055, dur: 0.25, vol: 0.07 })); }],
+    // Dino mode sounds (third entry marks them; only offered when dino mode is on)
+    roar: ["T-rex roar", (a) => roar(a), true],
+    chirp: ["Raptor chirp", (a) => { [0, 0.13, 0.3].forEach((t, i) => { tone(a, { f: 1500 + i * 150, f2: 2600 + i * 200, t, dur: 0.09, type: "square", vol: 0.05 }); tone(a, { f: 2400, f2: 1500, t: t + 0.06, dur: 0.07, type: "sine", vol: 0.08 }); }); }, true],
+    stomp: ["Stomp stomp", (a) => { [0, 0.42].forEach((t) => { tone(a, { f: 75, f2: 32, t, dur: 0.45, vol: 0.9 }); noise(a, { t, dur: 0.25, vol: 0.7, freq: 180, q: 0.5, type: "lowpass" }); }); }, true],
     levelup: ["Level up", (a) => { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(a, { f, t: i * 0.09, dur: i === 3 ? 0.5 : 0.12, type: "triangle", vol: 0.16 })); }],
   };
   function sound(name = settings.cheerSound) {
@@ -125,7 +156,41 @@
     });
   }
 
-  const ANIMS = { fireworks: ["Fireworks", fireworks], flame: ["Flame", flame] };
+  // Dino mode: the cartoon T-rex runs across the screen at the height of what you got right,
+  // kicking up dust and leaving footprints, with a がおー！ bubble.
+  function rexEl(cls) {
+    const t = document.getElementById("rexArt"); if (!t) return null;
+    const el = document.createElement("div"); el.className = cls;
+    el.appendChild(t.content.cloneNode(true));
+    return el;
+  }
+  function trex(el) {
+    document.querySelector(".rexrun")?.remove();
+    const run = rexEl("rexrun"); if (!run) return;
+    const [, cy] = center(el);
+    const top = Math.max(70, Math.min(innerHeight - 150, cy - 70));
+    run.style.top = top + "px";
+    const say = document.createElement("span"); say.className = "rexsay jp"; say.textContent = "がおー！";
+    run.appendChild(say);
+    document.body.appendChild(run);
+    let n = 0;
+    const iv = setInterval(() => {
+      const r = run.getBoundingClientRect();
+      if (r.left > innerWidth) return;
+      const foot = { x: r.left + r.width * 0.42, y: r.top + r.height * 0.9 };
+      const dust = document.createElement("i"); dust.className = "rexdust";
+      dust.style.cssText = `left:${foot.x - 10}px;top:${foot.y - 6}px`;
+      document.body.appendChild(dust); setTimeout(() => dust.remove(), 650);
+      if (n++ % 2 === 0 && r.left > -40) {
+        const fp = document.createElement("i"); fp.className = "rexprint";
+        fp.style.cssText = `left:${foot.x + (n % 4 ? 0 : 14)}px;top:${foot.y + (n % 4 ? 2 : -4)}px`;
+        document.body.appendChild(fp); setTimeout(() => fp.remove(), 1400);
+      }
+    }, 110);
+    setTimeout(() => { clearInterval(iv); run.remove(); }, 1750);
+  }
+
+  const ANIMS = { trex: ["T-rex", trex, true], fireworks: ["Fireworks", fireworks], flame: ["Flame", flame] };
   function animate(el, name = settings.cheerAnim) {
     if (reduced()) { window.Celebrate?.burstFrom(el); return; }
     (ANIMS[name]?.[1] || (() => window.Celebrate?.burstFrom(el)))(el);

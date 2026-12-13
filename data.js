@@ -808,3 +808,56 @@ const MAGICCON_PLAN = [
   ["2027-05-15", "09:00", "MagicCon Tokyo, day 2", "9:00–22:00 (exhibit hall until 19:00)"],
   ["2027-05-16", "09:00", "MagicCon Tokyo, day 3", "9:00–18:00"],
 ];
+
+// ---------- Dino mode: dinosaur Japanese (only shown when dino mode is on) ----------
+// [japanese, kana reading (null if the Japanese is already all kana), romaji, english, note?]
+const DINO = {
+  "Dinosaurs": [
+    ["恐竜", "きょうりゅう", "kyōryū", "Dinosaur", "恐 fear + 竜 dragon: a “terrible dragon”"],
+    ["ティラノサウルス", null, "tiranosaurusu", "Tyrannosaurus (T. rex)", "Often shortened to ティラノ"],
+    ["トリケラトプス", null, "torikeratopusu", "Triceratops"],
+    ["ステゴサウルス", null, "sutegosaurusu", "Stegosaurus"],
+    ["ブラキオサウルス", null, "burakiosaurusu", "Brachiosaurus"],
+    ["ヴェロキラプトル", null, "verokiraputoru", "Velociraptor", "Often just ラプトル"],
+    ["スピノサウルス", null, "supinosaurusu", "Spinosaurus"],
+    ["アンキロサウルス", null, "ankirosaurusu", "Ankylosaurus"],
+    ["プテラノドン", null, "puteranodon", "Pteranodon", "A flying reptile, not technically a dinosaur"],
+    ["フクイラプトル", null, "fukuiraputoru", "Fukuiraptor", "A meat-eating dinosaur found in Fukui, Japan"],
+    ["フタバスズキリュウ", null, "futabasuzukiryū", "Futabasaurus", "A sea reptile discovered in Fukushima, Japan, in 1968"],
+  ],
+  "Fossils & body": [
+    ["化石", "かせき", "kaseki", "Fossil"],
+    ["骨", "ほね", "hone", "Bone"],
+    ["骨格", "こっかく", "kokkaku", "Skeleton"],
+    ["卵", "たまご", "tamago", "Egg"],
+    ["足跡", "あしあと", "ashiato", "Footprint"],
+    ["歯", "は", "ha", "Tooth"],
+    ["爪", "つめ", "tsume", "Claw"],
+    ["しっぽ", null, "shippo", "Tail", "Also written 尻尾"],
+    ["角", "つの", "tsuno", "Horn"],
+    ["羽毛", "うもう", "umō", "Feathers", "Many dinosaurs had them"],
+  ],
+  "Describing dinos": [
+    ["大きい", "おおきい", "ōkii", "Big"],
+    ["小さい", "ちいさい", "chiisai", "Small"],
+    ["強い", "つよい", "tsuyoi", "Strong"],
+    ["速い", "はやい", "hayai", "Fast"],
+    ["怖い", "こわい", "kowai", "Scary"],
+    ["かっこいい", null, "kakkoii", "Cool"],
+    ["かわいい", null, "kawaii", "Cute"],
+    ["肉食", "にくしょく", "nikushoku", "Meat-eating", "肉食恐竜: a meat-eating dinosaur"],
+    ["草食", "そうしょく", "sōshoku", "Plant-eating", "草食恐竜: a plant-eating dinosaur"],
+    ["絶滅", "ぜつめつ", "zetsumetsu", "Extinction", "絶滅した: went extinct"],
+    ["ジュラ紀", "じゅらき", "jura-ki", "Jurassic period"],
+    ["白亜紀", "はくあき", "hakua-ki", "Cretaceous period"],
+  ],
+  "Dino talk": [
+    ["がおー！", null, "gaō!", "Rawr!", "How a roar is written in Japanese"],
+    ["恐竜が大好きです", "きょうりゅうがだいすきです", "kyōryū ga daisuki desu", "I love dinosaurs"],
+    ["好きな恐竜は何ですか？", "すきなきょうりゅうはなんですか？", "suki na kyōryū wa nan desu ka?", "What's your favorite dinosaur?"],
+    ["一番好きな恐竜はティラノサウルスです", "いちばんすきなきょうりゅうはティラノサウルスです", "ichiban suki na kyōryū wa tiranosaurusu desu", "My favorite dinosaur is T. rex"],
+    ["これは本物の化石ですか？", "これはほんもののかせきですか？", "kore wa honmono no kaseki desu ka?", "Is this a real fossil?"],
+    ["恐竜のグッズはありますか？", "きょうりゅうのグッズはありますか？", "kyōryū no guzzu wa arimasu ka?", "Do you have any dinosaur goods?", "グッズ = merch. Handy in gift shops"],
+    ["すごく大きい！", "すごくおおきい！", "sugoku ōkii!", "It's so big!"],
+  ],
+};

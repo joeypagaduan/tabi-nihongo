@@ -111,6 +111,7 @@
     { id: "d-num-people", icon: "人", title: "People & things", sub: "ひとり, ふたり, ひとつ…", items: () => [...NUMBERS.people, ...NUMBERS.things] },
     { id: "d-num-times", icon: "時", title: "Times", sub: "Hours and minutes", items: () => NUMBERS.times },
     { id: "d-num-cards", icon: "枚", title: "Cards & platforms", sub: "〜枚 and 〜番線", items: () => NUMBERS.cards },
+    { id: "d-dino", icon: "恐", title: "Dinosaurs", sub: "Dino words & phrases", items: () => ALL_DINO, dino: true },
   ];
 
   const DECKS = {};
@@ -284,7 +285,8 @@
   }
 
   function feedbackHtml(it, r) {
-    const head = r.ok ? PRAISE[Math.floor(Math.random() * PRAISE.length)] : r.given ? "Not quite" : "Here's the answer";
+    const praise = settings.dino ? DINO_PRAISE : PRAISE;
+    const head = r.ok ? praise[Math.floor(Math.random() * praise.length)] : r.given ? "Not quite" : "Here's the answer";
     return `<div class="fb">
         <div class="fbhead">${icon(r.ok ? "check" : "close")}<b>${head}</b></div>
         <div class="fbitem"><span class="jp">${esc(it.ja)}</span>${it.kana ? ` <span class="jp muted">${esc(it.kana)}</span>` : ""}
@@ -433,7 +435,7 @@
     const { score, correct, total, missed, unlocked: justUnlocked } = s.result;
     const n = stars(score);
     const next = deck?.path ? PATH[deck.n] : null;
-    const msg = score === 1 ? "Perfect score!" : score >= PASS ? "Great work!" : score >= 0.4 ? "Good effort, keep going" : "Practice makes perfect";
+    const msg = score === 1 ? "Perfect score!" : score >= PASS ? (settings.dino ? "Roar-some work!" : "Great work!") : score >= 0.4 ? "Good effort, keep going" : "Practice makes perfect";
     view.innerHTML = `<div class="results">
       ${ring(score, `${Math.round(score * 100)}<small>%</small>`, 132)}
       ${starsHtml(n, "big")}
@@ -548,7 +550,7 @@
         tab === "path" ? pathHtml()
         : tab === "situations" ? `<p class="sub">Practice for a specific moment of your trip.</p><div class="dgrid">${SITUATIONS.map(deckTile).join("")}</div>`
         : tab === "words" ? `<p class="sub">The everyday basics. Start here if you're brand new.</p><div class="dgrid">${COMMON.map(deckTile).join("")}</div>`
-        : `<p class="sub">Quick focused drills.</p><div class="dgrid">${DRILLS.map(deckTile).join("")}</div>`}
+        : `<p class="sub">Quick focused drills.</p><div class="dgrid">${DRILLS.filter((d) => !d.dino || settings.dino).sort((a, b) => (b.dino ? 1 : 0) - (a.dino ? 1 : 0)).map(deckTile).join("")}</div>`}
       </div>`;
     view.querySelectorAll("[data-ptab]").forEach((b) => b.onclick = () => { ui.practiceTab = b.dataset.ptab; saveUi(); renderPractice(); });
   }

@@ -996,3 +996,52 @@ a.ptile { border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
 .sgroup[open] > summary { border-bottom: 1px solid var(--line); }
 .sgroup > .spanel { border: 0; border-radius: 0; box-shadow: none; }
 .sgroup + .linkbtn { margin-top: 18px; }
+
+/* ---------- Dino mode ---------- */
+:root[data-accent="dino"] { --accent: #2e7d32; --accent-hi: #388e3c; --accent-dark: #1b5e20; --accent-light: #66bb6a; }
+:root[data-theme="dark"][data-accent="dino"] { --accent: #43a047; --accent-hi: #4caf50; --accent-dark: #1b5e20; --accent-light: #81c784; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"])[data-accent="dino"] { --accent: #43a047; --accent-hi: #4caf50; --accent-dark: #1b5e20; --accent-light: #81c784; } }
+
+/* A little dino peeks over the logo */
+.dino .brand .logo { position: relative; overflow: visible; }
+.dino .brand .logo::after {
+  content: ""; position: absolute; right: -12px; top: -11px; width: 24px; height: 18px; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 22'%3E%3Cpath d='M9 2l2-2 2 2M15 2l2-2 2 2' fill='%232e7d32'/%3E%3Crect x='2' y='2' width='26' height='17' rx='8' fill='%234caf50'/%3E%3Ccircle cx='18' cy='8.5' r='3.4' fill='%23fff'/%3E%3Ccircle cx='19' cy='9' r='1.9' fill='%231f2a1f'/%3E%3Cpath d='M12 15q7 3.5 14-1' stroke='%231b5e20' stroke-width='1.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  transform: rotate(12deg);
+}
+
+/* Footprint shape, used for tap-answer bursts and the prints the T-rex leaves */
+.spark.foot, .rexprint {
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 29c-5 0-8.5-3.4-8.5-7.6 0-3.7 3.2-6.4 8.5-6.4s8.5 2.7 8.5 6.4C24.5 25.6 21 29 16 29zM9.6 15.6C6.5 13 5 9 6.4 6c1.6.4 4.3 3.4 5.6 7.6zM16 13.6c-1.6-3.4-1.8-8 0-11.6 1.8 3.6 1.6 8.2 0 11.6zM22.4 15.6c3.1-2.6 4.6-6.6 3.2-9.6-1.6.4-4.3 3.4-5.6 7.6z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 29c-5 0-8.5-3.4-8.5-7.6 0-3.7 3.2-6.4 8.5-6.4s8.5 2.7 8.5 6.4C24.5 25.6 21 29 16 29zM9.6 15.6C6.5 13 5 9 6.4 6c1.6.4 4.3 3.4 5.6 7.6zM16 13.6c-1.6-3.4-1.8-8 0-11.6 1.8 3.6 1.6 8.2 0 11.6zM22.4 15.6c3.1-2.6 4.6-6.6 3.2-9.6-1.6.4-4.3 3.4-5.6 7.6z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.spark.foot { width: 17px; height: 17px; border-radius: 0; }
+
+/* The running T-rex */
+.rex .leg { transform-box: view-box; }
+.rex .leg.back { transform-origin: 60px 86px; animation: rexStep .22s ease-in-out infinite alternate; }
+.rex .leg.front { transform-origin: 84px 87px; animation: rexStep .22s ease-in-out infinite alternate-reverse; }
+@keyframes rexStep { from { transform: rotate(-24deg); } to { transform: rotate(24deg); } }
+.rexrun { position: fixed; left: 0; z-index: 125; width: 150px; pointer-events: none; animation: rexRun 1.7s linear forwards; }
+.rexrun .rex { display: block; width: 100%; animation: rexBob .11s ease-in-out infinite alternate; }
+@keyframes rexRun { from { transform: translateX(-170px); } to { transform: translateX(calc(100vw + 20px)); } }
+@keyframes rexBob { from { transform: translateY(0) rotate(-2deg); } to { transform: translateY(-6px) rotate(1deg); } }
+.rexsay {
+  position: absolute; left: 58%; top: -34px; padding: 4px 11px; border-radius: 14px; white-space: nowrap;
+  background: #fff; color: #1b5e20; border: 2px solid #2e7d32; font-weight: 800; font-size: 1.05rem;
+  box-shadow: 0 4px 12px rgba(0,0,0,.15); animation: rexSay 1.7s both;
+}
+.rexsay::after { content: ""; position: absolute; left: 14px; bottom: -8px; border: 6px solid transparent; border-top-color: #2e7d32; border-bottom: 0; }
+@keyframes rexSay { 0%, 12% { opacity: 0; transform: scale(.5); } 22% { opacity: 1; transform: scale(1.08); } 28%, 78% { opacity: 1; transform: scale(1); } 90%, 100% { opacity: 0; transform: scale(.9); } }
+.rexdust { position: fixed; z-index: 124; width: 20px; height: 12px; border-radius: 50%; background: rgba(150, 128, 98, .45); pointer-events: none; animation: rexDust .65s ease-out forwards; }
+@keyframes rexDust { from { transform: scale(.4); opacity: .9; } to { transform: translate(-16px, -8px) scale(1.9); opacity: 0; } }
+.rexprint { position: fixed; z-index: 123; width: 15px; height: 15px; background: rgba(141, 90, 43, .5); pointer-events: none; transform: rotate(90deg); animation: printFade 1.4s ease-in forwards; }
+@keyframes printFade { from { opacity: 1; } to { opacity: 0; } }
+
+/* Title screen: a dinosaur walks past the logo */
+.splash-dino { position: absolute; left: 0; bottom: 19%; width: 112px; pointer-events: none; animation: dinoWalk 1.75s linear both; }
+.splash-dino .rex { display: block; width: 100%; animation: rexBob .16s ease-in-out infinite alternate; }
+.splash-dino .rex .leg { animation-duration: .32s; }
+@keyframes dinoWalk { from { transform: translateX(-120px); } to { transform: translateX(calc(100vw + 10px)); } }
+@media (prefers-reduced-motion: reduce) { .splash-dino { left: calc(50% - 56px); } }
+.segtab .i { width: 18px; height: 18px; vertical-align: -3px; margin-right: 2px; }

@@ -2,9 +2,23 @@
 // For every release: bump APP_VERSION and add an entry at the TOP of CHANGELOG
 // (minor version for new features, patch version for fixes).
 // The service worker reads this file too, so a new version also refreshes the offline cache.
-self.APP_VERSION = "1.14.1";
+self.APP_VERSION = "1.15.0";
 
 self.CHANGELOG = [
+  {
+    version: "1.15.0", date: "2026-12-12", title: "Dino mode 🦖",
+    added: [
+      "Dino mode (Settings → Display → Dino mode), per person: jungle green colors, a little dino peeking over the logo, and footprint, egg and bone icons on Home",
+      "A cartoon T-rex runs across the screen with a がおー！ when you say something right and when you meet your daily goal. Tap answers leave dino footprints",
+      "Dino sounds: T-rex roar (the default), raptor chirp and stomps",
+      "Dino tab in Learn and a Dinosaurs drill in Practice: 40 dinosaur words and phrases, from 恐竜 and ティラノサウルス to 化石 and “What's your favorite dinosaur?”",
+      "Dino greetings and praise (がおー！, Dino-mite!, Roar-some!, Stomped your goal!), and a dinosaur walking past the logo on the title screen",
+    ],
+    changed: [
+      "Turning dino mode off puts your previous colors, sound and celebration back",
+    ],
+    removed: [],
+  },
   {
     version: "1.14.1", date: "2026-12-12", title: "Lesson progress syncs reliably",
     added: [],
