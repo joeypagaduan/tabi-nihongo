@@ -75,8 +75,11 @@
   const addDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return dayKey(d); };
   // Items missed before spaced review existed count as due.
   const isDue = (s, today) => (s.due ? s.due <= today : s.w > 0);
-  function schedule(st, ok) {
+  // hard: right, but only after a struggle (a speaking answer that took more than one try, or a
+  // "close" from a card's mic). It doesn't move up a box, and comes back a box sooner.
+  function schedule(st, ok, hard = false) {
     const today = dayKey();
+    if (ok && hard) { st.b = Math.max(0, (st.b || 1) - 1); st.due = addDays(INTERVALS[st.b]); st.t = Date.now(); return; }
     if (!ok) { st.b = 0; st.due = addDays(INTERVALS[0]); }
     else if (!st.due) { st.b = 1; st.due = addDays(INTERVALS[1]); }
     else if (st.due <= today) { st.b = Math.min((st.b || 0) + 1, INTERVALS.length - 1); st.due = addDays(INTERVALS[st.b]); }
@@ -90,6 +93,19 @@
       .map(([id]) => ITEMS.get(id));
   }
   const dueCount = () => dueItems().length;
+  // Speaking on a card, outside a practice session: "good" counts like a right answer,
+  // "hard" brings the item back sooner (only if that's sooner than it was due).
+  function sayResult(it, level) {
+    if (!it) return;
+    const st = stats[it.id] || (stats[it.id] = { c: 0, w: 0 });
+    if (level === "good") { st.c++; schedule(st, true); }
+    else {
+      const before = st.due;
+      const trial = { ...st }; schedule(trial, true, true);
+      if (!before || trial.due < before) Object.assign(st, { b: trial.b, due: trial.due, t: trial.t });
+    }
+    pstore.set("stats", stats);
+  }
   function nextReview() {
     const today = dayKey();
     const days = Object.values(stats).map((s) => s.due).filter((d) => d && d > today).sort();
@@ -268,7 +284,7 @@
       return `<div class="speakbox">
           <button class="psay" data-p="say" aria-label="Hear it">${icon("speaker")}</button>
           <button class="mic" data-p="mic" aria-label="Start speaking">${icon("mic")}</button>
-          <span class="psay ghost" aria-hidden="true"></span>
+          <button class="psay" data-p="shadow" aria-label="Hear it, then say it">${icon("repeat")}</button>
         </div>
         <div class="heard" id="heard" aria-live="polite">Tap the mic and say it</div>`;
     }
@@ -330,9 +346,10 @@
       const opt = e.target.closest("[data-opt]");
       if (opt && !r) { answer(s, q.options[+opt.dataset.opt]); return; }
       const p = e.target.closest("[data-p]")?.dataset.p;
-      if (p === "say") speakItem(it);
+      if (p === "say") { if (q.type === "say" && !r) q.heard = true; speakItem(it); }
       else if (p === "reveal" || p === "hint") { const el = $(".reveal"); el.hidden = false; e.target.remove(); if (p === "hint") q.hinted = true; }
       else if (p === "mic") listenFor(s, q, it);
+      else if (p === "shadow") listenFor(s, q, it, true);
       else if (p === "notalk") { // no more speaking questions this session
         Speech.stop(); s.noSay = true;
         s.qs.forEach((x, i) => { if (i >= s.i && x.type === "say") unSay(s, i); });
@@ -350,12 +367,12 @@
   }
 
   // Speaking: up to 3 tries. "Close" or a miss lets you try again; the third miss counts as wrong.
-  async function listenFor(s, q, it) {
+  async function listenFor(s, q, it, shadowing = false) {
     const mic = $(".player .mic"), heard = $("#heard");
-    if (mic.classList.contains("listening")) { Speech.finish(); return; }
+    if (!shadowing && mic.classList.contains("listening")) { Speech.finish(); return; }
     if (!(await Speech.ensureConsent())) return;
-    window.speechSynthesis?.cancel();
-    Speech.listen({
+    const ui = {
+      onSpeaking: () => { mic.classList.remove("listening"); heard.className = "heard"; heard.textContent = "Listen…"; },
       onStart: () => { mic.classList.add("listening"); heard.className = "heard"; heard.textContent = "Listening…"; },
       onInterim: (t) => { heard.textContent = t; },
       onDone: (alts) => {
@@ -365,18 +382,22 @@
         q = cur;
         const res = Speech.score(it, alts);
         q.tries = (q.tries || 0) + 1;
-        if (res.score >= Speech.PASS) { answer(s, res.heard, true); window.Cheer?.play($(".popts .heard")); return; }
+        // Right after more than one try, or after hearing it first, counts as right but shaky.
+        if (res.score >= Speech.PASS) { answer(s, res.heard, true, q.tries > 1 || q.heard); window.Cheer?.play($(".popts .heard")); return; }
         if (q.tries >= 3) { answer(s, res.heard, false); return; }
-        const [cls, msg] = Speech.verdict(res.score);
+        const [cls, html] = Speech.resultHtml(res, ` · ${3 - q.tries} ${q.tries === 2 ? "try" : "tries"} left`);
         heard.className = "heard " + cls;
-        heard.innerHTML = `<b>${msg}</b><span>Heard: <span class="jp">${esc(res.heard)}</span> · ${3 - q.tries} ${q.tries === 2 ? "try" : "tries"} left</span>`;
+        heard.innerHTML = html;
       },
       onError: (m) => { mic.classList.remove("listening"); heard.className = "heard bad"; heard.textContent = m; },
       accept: (alts) => Speech.score(it, alts).score >= Speech.PASS,
-    });
+    };
+    if (shadowing) { q.heard = true; Speech.shadow(it, ui); return; }
+    window.speechSynthesis?.cancel();
+    Speech.listen(ui);
   }
 
-  function answer(s, given, okOverride) {
+  function answer(s, given, okOverride, hard = false) {
     const deck = DECKS[s.deck];
     const q = s.qs[s.i];
     const it = ITEMS.get(q.id);
@@ -384,7 +405,7 @@
     s.res[s.i] = { ok, given };
     const st = stats[it.id] || (stats[it.id] = { c: 0, w: 0 });
     ok ? st.c++ : st.w++;
-    if (!q.retry) schedule(st, ok); // second chances in the same session don't move the schedule
+    if (!q.retry) schedule(st, ok, hard); // second chances in the same session don't move the schedule
     pstore.set("stats", stats);
     const day = dayKey();
     const before = activity[day] || 0;
@@ -575,5 +596,5 @@
     else if (e.key === "Enter" && !e.target.closest?.("button, a")) $("[data-p=next]")?.click(); // focused buttons handle Enter themselves
   });
 
-  window.Practice = { renderPractice, openDeck, renderSession, openSessions, openFor, continueCard, nextLevel, reload, canon, DECKS, dueCard, dueCount, levelsPassed: () => PATH.filter((l) => passed(l.id)).length };
+  window.Practice = { sayResult, renderPractice, openDeck, renderSession, openSessions, openFor, continueCard, nextLevel, reload, canon, DECKS, dueCard, dueCount, levelsPassed: () => PATH.filter((l) => passed(l.id)).length };
 })();

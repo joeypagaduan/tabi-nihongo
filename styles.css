@@ -967,6 +967,14 @@ a.ptile { border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
 .heard.close b { color: #b45309; }
 .heard.bad b, .heard.bad { color: var(--accent); }
 .heard.bad .jp { color: var(--ink); }
+.sdiff { font-size: 1.5rem; letter-spacing: .06em; margin-top: 6px; color: var(--ink); }
+.heard mark, .heard del { border-radius: 4px; padding: 0 2px; color: inherit; }
+.heard mark.w { background: rgba(245, 158, 11, .3); text-decoration: underline wavy #b45309; text-underline-offset: 4px; }
+.heard mark.m { background: transparent; color: var(--muted); outline: 1.5px dashed #b45309; outline-offset: -1px; }
+.heard del { background: rgba(200, 16, 46, .12); text-decoration: line-through; color: var(--accent); }
+.sdiffkey { font-size: .75rem; display: flex; gap: 8px; color: var(--muted); }
+.sdiffkey mark, .sdiffkey del { font-size: .75rem; }
+.i.inl { width: 1em; height: 1em; vertical-align: -.15em; }
 .popts .heard { width: 100%; padding: 12px; border-radius: var(--r); background: var(--card); border: 1px solid var(--line); }
 .popts .heard.good { border-color: #16a34a; }
 .reveal small { display: block; font-size: .9rem; color: var(--muted); margin-top: 2px; }

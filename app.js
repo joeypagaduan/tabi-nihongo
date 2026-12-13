@@ -70,7 +70,7 @@ const APP_URL = "https://joeypagaduan.github.io/tabi-nihongo/";
 const DEFAULT_SETTINGS = {
   countdownLive: true, countdownStyle: "dhms",
   theme: "system", accent: "red", textSize: "md", romaji: true, kanaHints: true,
-  dailyGoal: 20, speechRate: "normal", autoplay: true, speaking: true, cheerAnim: "fireworks", cheerSound: "chime", dino: false,
+  dailyGoal: 20, speechRate: "normal", autoplay: true, speaking: true, listenPause: "1.5", keyWord: true, cheerAnim: "fireworks", cheerSound: "chime", dino: false,
   customAccent: { h: 200, l: 42 }, gradient: "off", gradTo: { h: 35, l: 48 },
 };
 const ACCENTS = { red: ["Hinomaru red", "#c8102e"], indigo: ["Indigo", "#4f46e5"], teal: ["Teal", "#0f8b8d"], purple: ["Wisteria", "#7c3aed"], sumi: ["Sumi ink", "#3f3f46"] };
@@ -168,6 +168,7 @@ const ICON_PATHS = {
   plane: '<path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>',
   more: '<circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/>',
   play: '<path d="M7 4v16l13-8z"/>',
+  repeat: '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
   gear: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
   camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
@@ -262,22 +263,72 @@ function speakable(text) {
   if (m) t = m[1];
   return t.replace(/ \/ /g, "、");
 }
-let lastUtterance = null; // keep a reference: iOS can garbage-collect a playing utterance
-function speak(text) {
-  if (!("speechSynthesis" in window)) return;
+let lastUtterances = []; // keep references: iOS can garbage-collect a playing utterance
+let speakToken = 0;
+// speak(text, { then: [more text, said slowly], onend }) — onend runs once everything has been
+// said (never when it was cut off by something else speaking), with a timer in case iOS never says.
+function speak(text, { then = [], onend } = {}) {
+  if (!("speechSynthesis" in window)) { onend?.(); return; }
   if (!jaVoice) pickVoice();
   window.Cheer?.unlock();
-  const u = new SpeechSynthesisUtterance(speakable(text));
-  u.lang = "ja-JP"; u.rate = SPEECH_RATES[settings.speechRate] || 0.85;
-  if (jaVoice) u.voice = jaVoice;
-  lastUtterance = u;
+  const token = ++speakToken, rate = SPEECH_RATES[settings.speechRate] || 0.85;
+  const mk = (t, r) => {
+    const u = new SpeechSynthesisUtterance(speakable(t));
+    u.lang = "ja-JP"; u.rate = r;
+    if (jaVoice) u.voice = jaVoice;
+    return u;
+  };
+  const us = [mk(text, rate), ...then.map((t) => mk(t, SPEECH_RATES.slow * 0.9))];
+  lastUtterances = us;
+  if (onend) {
+    const chars = us.reduce((n, u) => n + u.text.length, 0);
+    let guard = 0;
+    const fire = () => { clearTimeout(guard); if (token !== speakToken) return; speakToken++; onend(); };
+    const last = us[us.length - 1];
+    last.onend = fire;
+    last.onerror = (e) => { if (e.error === "interrupted" || e.error === "canceled") clearTimeout(guard); else fire(); };
+    guard = setTimeout(fire, 2500 + chars * 450 / rate);
+  }
+  const go = () => { if (token === speakToken || !onend) us.forEach((u) => speechSynthesis.speak(u)); };
   const busy = speechSynthesis.speaking || speechSynthesis.pending;
   if (busy) speechSynthesis.cancel();
   speechSynthesis.resume(); // iOS can get stuck paused
-  if (busy) setTimeout(() => speechSynthesis.speak(u), 80);
-  else speechSynthesis.speak(u);
+  if (busy) setTimeout(go, 80);
+  else go();
 }
-const speakItem = (it) => speak(it.kana ? it.kana.split(" / ")[0] : it.ja);
+const itemSpeech = (it) => (it.kana ? it.kana.split(" / ")[0] : it.ja);
+const speakItem = (it) => speak(itemSpeech(it));
+
+// The key word in a phrase: a common word that is written in it and whose reading is in the
+// phrase's reading too (so 店 isn't picked out of 店内). Words with kanji or katakana win over
+// short hiragana ones like どこ or これ. Returned as kana, to be said slowly after the phrase.
+const toHira = (s) => String(s).replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+const keyWords = new Map();
+function keyWord(it) {
+  if (!["phrase", "mtg", "slang", "sign"].includes(it.kind) || it.ja.includes(" / ")) return null;
+  if (keyWords.has(it.id)) return keyWords.get(it.id);
+  const reading = READINGS[it.ja] ?? (/^[ぁ-ゟァ-ヿー\s、。？！?!/]+$/.test(it.ja) ? it.ja : null);
+  let best = null, bestScore = 0;
+  if (reading) {
+    const rh = toHira(reading);
+    for (const w of ALL_WORDS) for (const j of w.ja.split(" / ")) {
+      if (j === it.ja || j === "何" || !it.ja.includes(j)) continue; // 何 is the question, not the topic
+      const k = (w.kana || j).split(" / ").map(toHira).find((x) => rh.includes(x));
+      if (!k || k.length < 2) continue;
+      const strong = /[一-龯ァ-ヶ]/.test(j);
+      if (!strong && j.length <= 2) continue;
+      const sc = k.length + (strong ? 10 : 0);
+      if (sc > bestScore) { bestScore = sc; best = k; }
+    }
+  }
+  keyWords.set(it.id, best);
+  return best;
+}
+// A card's speaker: the whole thing, then (if it's a phrase with a key word) that word slowly.
+function speakCard(it) {
+  const k = settings.keyWord ? keyWord(it) : null;
+  speak(itemSpeech(it), { then: k ? [k] : [] });
+}
 
 // ---------- Shared UI ----------
 const canMic = (it) => settings.speaking && !!window.Speech?.available() && window.Speech.speakable(it);
@@ -307,7 +358,7 @@ function onCardClick(e) {
   const it = ITEMS.get(card.dataset.id);
   const btn = e.target.closest("[data-act]");
   const act = btn?.dataset.act;
-  if (act === "say") speakItem(it);
+  if (act === "say") speakCard(it);
   else if (act === "speak") window.Speech.trySheet(it);
   else if (act === "fav") {
     favs.has(it.id) ? favs.delete(it.id) : favs.add(it.id);
@@ -1143,6 +1194,7 @@ function settingsDisplay(body) {
       ${srow("Speech speed", "", `<div class="rowctl">${segOpt("speechRate", [["slow", "Slow"], ["normal", "Normal"], ["fast", "Fast"]])}
         <button class="iconbtn" data-test-voice aria-label="Test voice">${icon("speaker")}</button></div>`, true)}
       ${srow("Auto-play audio", "Speak the answer after each practice question", swOpt("autoplay", "Auto-play audio"))}
+      ${srow("Then the key word, slowly", "After a phrase card, say its main word slowly, e.g. 駅はどこですか？ … えき", swOpt("keyWord", "Then the key word, slowly"))}
       ${canSpeak() ? "" : `<p class="muted pad">No Japanese voice found on this device. To hear audio, add a Japanese voice in your device's text-to-speech settings${/iPhone|iPad|Macintosh/.test(navigator.userAgent) ? " (iPhone: Settings → Accessibility → Spoken Content → Voices → Japanese)" : ""}.</p>`}
       ${/iPhone|iPad/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)) ? `<p class="muted pad">iPhone: if you hear nothing, check the volume and turn off the silent switch (older iPhones need it off for web sounds).</p>` : ""}`)}
     ${sgroup("speak", "mic", "Speaking practice", !window.Speech?.available() ? ["Not available in this browser"] : !settings.speaking ? ["Off"]
@@ -1150,7 +1202,7 @@ function settingsDisplay(body) {
       ${srow("Speaking practice", window.Speech?.available()
         ? "A mic button on cards, and “Say it” questions in Practice once you know an item. Uses your browser's speech recognition, which needs internet"
         : "Not available in this browser. Chrome, Edge and Safari support it", swOpt("speaking", "Speaking practice"))}
-      ${settings.speaking && window.Speech?.available() ? srow("When you say it right", "Tap one to preview", segOpt("cheerAnim", [...(settings.dino ? [["trex", "T-rex"]] : []), ["fireworks", "Fireworks"], ["flame", "Flame"], ["sparks", settings.dino ? "Prints" : "Sparks"]]), true) +
+      ${settings.speaking && window.Speech?.available() ? srow("Pause before it stops listening", "Longer gives you time to think mid-phrase", segOpt("listenPause", [["1", "1 s"], ["1.5", "1.5 s"], ["2", "2 s"], ["2.5", "2.5 s"]]), true) + srow("When you say it right", "Tap one to preview", segOpt("cheerAnim", [...(settings.dino ? [["trex", "T-rex"]] : []), ["fireworks", "Fireworks"], ["flame", "Flame"], ["sparks", settings.dino ? "Prints" : "Sparks"]]), true) +
       srow("Sound", "", `<div class="chips wrap" role="radiogroup" aria-label="Success sound">${[["off", "Off"], ...Object.entries(window.Cheer?.SOUNDS || {}).filter(([, v]) => !v[2] || settings.dino).sort(([, a], [, b]) => (b[2] ? 1 : 0) - (a[2] ? 1 : 0)).map(([k, [n]]) => [k, n])].map(([k, n]) =>
         `<button class="chip ${settings.cheerSound === k ? "on" : ""}" role="radio" aria-checked="${settings.cheerSound === k}" data-key="cheerSound" data-val="${k}">${esc(n)}</button>`).join("")}</div>`, true) : ""}`)}
     <button class="linkbtn center" data-reset-display>Reset display settings</button>`;
