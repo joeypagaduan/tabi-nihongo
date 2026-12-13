@@ -87,26 +87,127 @@
     }, 400);
   }
 
+  // Codes travel as links (…/#join/ABC234) so a QR works in the app's scanner and in the phone's camera.
+  const CODE_RE = /^[A-HJ-NP-Z2-9]{6}$/;
+  const joinUrl = (code) => APP_URL + "#join/" + code;
+  function codeFrom(text) {
+    const s = String(text || "").trim();
+    const m = s.match(/#join\/([A-Za-z0-9]{6})\b/) || s.match(/^([A-Za-z0-9]{6})$/);
+    const c = m && m[1].toUpperCase();
+    return c && CODE_RE.test(c) ? c : null;
+  }
+  // A code that arrived by link or scan, waiting to be joined (shown pre-filled).
+  const pending = () => sessionStorage.getItem("tn:joinCode") || "";
+  const setPending = (c) => (c ? sessionStorage.setItem("tn:joinCode", c) : sessionStorage.removeItem("tn:joinCode"));
+
+  // #join/CODE: opened from a scanned QR or a shared link. Never joins by itself; it pre-fills the form.
+  function openJoinLink(raw) {
+    const code = codeFrom(raw);
+    location.replace("#settings/profile");
+    if (!code) { toast("That buddy link isn't valid"); return; }
+    if (window.TN.sync?.team?.code === code) { toast("You're already in this team"); return; }
+    if (window.TN.sync?.team?.code) { toast("Leave your current team first to join another"); return; }
+    setPending(code);
+    route();
+    setTimeout(() => document.querySelector(".teampanel")?.scrollIntoView({ block: "center", behavior: "smooth" }), 150);
+  }
+
+  function showQr(code) {
+    const o = $("#overlay");
+    o.innerHTML = `<div class="bigqr teamqr">${QR.svg(joinUrl(code), { label: "QR code for buddy code " + code })}</div>
+      <div class="qrcode-text">${esc(code)}</div>
+      <div class="small">Your buddy scans this in <b>Settings → Profile → Scan a QR code</b>, or with their phone's camera.</div>
+      <div class="hint">Tap anywhere to close</div>`;
+    o.hidden = false;
+    o.onclick = () => { o.hidden = true; };
+  }
+
+  // Camera scanner: the browser's own QR reader where there is one (Android Chrome), else jsQR (iPhone).
+  let jsqrLoad = null;
+  const loadJsQR = () => jsqrLoad || (jsqrLoad = new Promise((ok, fail) => {
+    const s = document.createElement("script");
+    s.src = "lib/jsQR.js"; s.onload = () => ok(window.jsQR); s.onerror = () => { jsqrLoad = null; fail(new Error("Couldn't load the QR reader. Check your connection.")); };
+    document.head.appendChild(s);
+  }));
+  async function scan() {
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error("This browser can't use the camera. Type the code instead.");
+    const el = document.createElement("div");
+    el.className = "scanner"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Scan a buddy QR code");
+    el.innerHTML = `<video playsinline muted></video><div class="scan-frame"></div>
+      <p class="scan-msg">Point the camera at your buddy's QR code</p>
+      <button class="secondary scan-cancel">Cancel</button>`;
+    document.body.appendChild(el);
+    const video = el.querySelector("video");
+    let stream = null, done = false;
+    const stop = () => { done = true; stream?.getTracks().forEach((t) => t.stop()); el.remove(); };
+    return new Promise(async (resolve, reject) => {
+      el.querySelector(".scan-cancel").onclick = () => { stop(); resolve(null); };
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+        if (done) { stream.getTracks().forEach((t) => t.stop()); return; }
+        video.srcObject = stream; await video.play();
+        let detect;
+        if ("BarcodeDetector" in window && (await BarcodeDetector.getSupportedFormats?.())?.includes("qr_code")) {
+          const bd = new BarcodeDetector({ formats: ["qr_code"] });
+          detect = async () => (await bd.detect(video))[0]?.rawValue;
+        } else {
+          const jsQR = await loadJsQR();
+          const cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently: true });
+          detect = async () => {
+            const w = video.videoWidth, h = video.videoHeight; if (!w) return null;
+            const k = Math.min(1, 640 / Math.max(w, h)); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+            cx.drawImage(video, 0, 0, cv.width, cv.height);
+            return jsQR(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height, { inversionAttempts: "dontInvert" })?.data;
+          };
+        }
+        let warned = false;
+        while (!done) {
+          const text = await detect().catch(() => null);
+          if (text) {
+            const code = codeFrom(text);
+            if (code) { navigator.vibrate?.(40); stop(); resolve(code); return; }
+            if (!warned) { el.querySelector(".scan-msg").textContent = "That's not a Tabi Nihongo buddy code"; warned = true; }
+          }
+          await new Promise((r) => setTimeout(r, 150));
+        }
+      } catch (err) {
+        stop();
+        reject(err?.name === "NotAllowedError" ? new Error("Camera access was blocked. Allow the camera for this site, or type the code instead.")
+          : err?.name === "NotFoundError" ? new Error("No camera found. Type the code instead.") : err);
+      }
+    });
+  }
+
   // Settings → Profile section
   function settingsHtml() {
     if (!window.FIREBASE_CONFIG) return "";
     const t = window.TN.sync?.team;
     let inner;
-    if (!signedIn()) inner = `<p class="muted pad">Sign in with Google above, then link up with a buddy to see each other's progress on Home.</p>`;
+    if (!signedIn()) inner = pending()
+      ? `<p class="muted pad"><b>Sign in with Google above</b> to join buddy code <b>${esc(pending())}</b>.</p>`
+      : `<p class="muted pad">Sign in with Google above, then link up with a buddy to see each other's progress on Home.</p>`;
     else if (!t?.code) inner = `
       <p class="muted pad">See each other's day on Home: answers vs goal and streaks, and celebrate when you both hit your goals. Only that summary is shared, not your progress.</p>
       <div class="pad teamform">
         <button class="primary" data-team="create">${icon("users")} Create a buddy code</button>
         <div class="or"><span>or</span></div>
-        <form class="addrow" id="teamJoin"><input name="code" placeholder="Enter a code" maxlength="8" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Buddy code"><button class="primary" type="submit">Join</button></form>
+        <form class="joinform" id="teamJoin">
+          ${pending() ? `<p class="joinnote">Tap <b>Join</b> to link up with code ${esc(pending())}.</p>` : ""}
+          <input name="code" placeholder="Enter a code" maxlength="8" value="${esc(pending())}" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Buddy code">
+          <button class="primary" type="submit">Join</button>
+          <button class="secondary" type="button" data-team="scan">${icon("qr")} Scan a QR code</button>
+        </form>
       </div>`;
     else {
       const ps = people();
       inner = `
         <div class="pad">
           <div class="teamcode"><small>Your buddy code</small><b>${esc(t.code)}</b></div>
-          <div class="rbtns"><button class="secondary" data-team="share">${icon("share")} Share the code</button></div>
-          <p class="muted">${ps.length > 1 ? "Linked with " + ps.filter((p) => !p.me).map((p) => esc(p.name)).join(", ") + "." : "Your buddy enters this code in their Settings → Profile."}</p>
+          <div class="rbtns teambtns">
+            <button class="secondary" data-team="qr">${icon("qr")} Show QR code</button>
+            <button class="secondary" data-team="share">${icon("share")} Share the code</button>
+          </div>
+          <p class="muted">${ps.length > 1 ? "Linked with " + ps.filter((p) => !p.me).map((p) => esc(p.name)).join(", ") + "." : "Your buddy types this code, or scans your QR code, in their Settings → Profile."}</p>
         </div>
         <div class="settings flat"><button data-team="leave" class="danger"><span>Leave this team</span>${icon("chevron")}</button></div>`;
     }
@@ -119,8 +220,15 @@
     const t = window.TN.sync.team;
     try {
       if (act === "create") { const code = await t.create(); toast(`Your buddy code is ${code}`); }
+      else if (act === "qr") { showQr(t.code); return true; }
+      else if (act === "scan") {
+        const code = await scan();
+        if (!code) return true;
+        setPending(code);
+        await t.join(code); setPending(null); toast("Linked! がんばろう！");
+      }
       else if (act === "share") {
-        const text = `Join me on Tabi Nihongo! In Settings → Profile, enter buddy code ${t.code}\n${APP_URL}`;
+        const text = `Join me on Tabi Nihongo! Open this link, or in Settings → Profile enter buddy code ${t.code}\n${joinUrl(t.code)}`;
         if (navigator.share) await navigator.share({ text }).catch(() => {});
         else { await navigator.clipboard?.writeText(text); toast("Copied"); }
       } else if (act === "leave") {
@@ -135,7 +243,7 @@
     if (e.target.id !== "teamJoin") return;
     e.preventDefault();
     const btn = e.target.querySelector("button"); btn.disabled = true;
-    try { await window.TN.sync.team.join(e.target.code.value); toast("Linked! がんばろう！"); }
+    try { await window.TN.sync.team.join(e.target.code.value); setPending(null); toast("Linked! がんばろう！"); }
     catch (err) { alert(err.message || String(err)); }
     btn.disabled = false;
     rerender();
@@ -152,5 +260,5 @@
     }
   });
 
-  window.Team = { homeCard, checkCelebrate, settingsHtml, onSettingsClick, onSettingsSubmit, people };
+  window.Team = { homeCard, checkCelebrate, settingsHtml, onSettingsClick, onSettingsSubmit, people, openJoinLink, codeFrom };
 })();

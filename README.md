@@ -22,7 +22,7 @@ A small, offline-friendly web app for learning enough Japanese for a trip: readi
 - **Numbers drills:** prices, 〜人, 〜つ, 〜時/分, 〜枚, 〜番線.
 - **Hotel cards:** hotel name, address and phone in Japanese with stay dates; shows “Please take me to this hotel” with a call button.
 - **Help & emergency:** 110, 119, the Japan Visitor Hotline and the U.S. Embassy one tap from Home, plus big-print help phrases and tonight's hotel.
-- **Practice buddies:** link accounts with a 6-character code to see each other's day on Home (`teams/{code}` in Firestore; only a small summary is shared).
+- **Practice buddies:** link accounts with a 6-character code, a QR code (`qr.js`, built in) or a `#join/CODE` link (scanning uses the browser's QR reader or the bundled jsQR in `lib/`, Apache-2.0) to see each other's day on Home (`teams/{code}` in Firestore; only a small summary is shared).
 - **Dino mode:** a per-person setting with jungle colors, dino icons, a roar and a running cartoon T-rex for celebrations, dino greetings and praise, and a Dino tab and drill with 40 dinosaur words and phrases.
 - **Speaking practice:** mic button on cards and “Say it” questions in Practice, checked with the browser's speech recognition (Chrome, Edge, Safari; needs internet).
 - **Kanji for signs:** 40 sign kanji with readings and real-sign examples, plus drills.

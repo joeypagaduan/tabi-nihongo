@@ -1379,6 +1379,7 @@ function route() {
   else if (a === "progress") window.renderProgress();
   else if (a === "explore") renderExplore();
   else if (a === "help") window.renderHelp();
+  else if (a === "join") window.Team.openJoinLink(b);
   else renderHome();
 }
 
