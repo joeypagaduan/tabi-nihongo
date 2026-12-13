@@ -240,13 +240,21 @@ function streak() {
 }
 
 // ---------- Speech ----------
+// iPhone notes (all iOS browsers are Safari underneath): voices often load late and
+// onvoiceschanged may never fire, so the voice is picked again whenever it's needed;
+// speak() straight after cancel() is silently dropped, so it waits a beat after a cancel;
+// and the first speech has to come from a tap (Cheer's unlock primes it).
 let jaVoice = null;
 function pickVoice() {
-  const voices = speechSynthesis.getVoices().filter((v) => /^ja/i.test(v.lang));
-  jaVoice = voices.find((v) => /google|kyoko|otoya|nanami|natural/i.test(v.name)) || voices[0] || null;
+  const voices = speechSynthesis.getVoices().filter((v) => /^ja/i.test(v.lang.replace("_", "-")));
+  jaVoice = voices.find((v) => /google|kyoko|otoya|nanami|natural/i.test(v.name)) || voices[0] || jaVoice;
 }
-if ("speechSynthesis" in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
-const canSpeak = () => "speechSynthesis" in window && !!jaVoice;
+if ("speechSynthesis" in window) { pickVoice(); speechSynthesis.addEventListener?.("voiceschanged", pickVoice); }
+const canSpeak = () => {
+  if (!("speechSynthesis" in window)) return false;
+  if (!jaVoice) pickVoice();
+  return !!jaVoice;
+};
 
 function speakable(text) {
   let t = String(text).split(" → ")[0].replace(/[＿_◯]+/g, "");
@@ -254,13 +262,20 @@ function speakable(text) {
   if (m) t = m[1];
   return t.replace(/ \/ /g, "、");
 }
+let lastUtterance = null; // keep a reference: iOS can garbage-collect a playing utterance
 function speak(text) {
   if (!("speechSynthesis" in window)) return;
-  speechSynthesis.cancel();
+  if (!jaVoice) pickVoice();
+  window.Cheer?.unlock();
   const u = new SpeechSynthesisUtterance(speakable(text));
   u.lang = "ja-JP"; u.rate = SPEECH_RATES[settings.speechRate] || 0.85;
   if (jaVoice) u.voice = jaVoice;
-  speechSynthesis.speak(u);
+  lastUtterance = u;
+  const busy = speechSynthesis.speaking || speechSynthesis.pending;
+  if (busy) speechSynthesis.cancel();
+  speechSynthesis.resume(); // iOS can get stuck paused
+  if (busy) setTimeout(() => speechSynthesis.speak(u), 80);
+  else speechSynthesis.speak(u);
 }
 const speakItem = (it) => speak(it.kana ? it.kana.split(" / ")[0] : it.ja);
 
@@ -1128,7 +1143,8 @@ function settingsDisplay(body) {
       ${srow("Speech speed", "", `<div class="rowctl">${segOpt("speechRate", [["slow", "Slow"], ["normal", "Normal"], ["fast", "Fast"]])}
         <button class="iconbtn" data-test-voice aria-label="Test voice">${icon("speaker")}</button></div>`, true)}
       ${srow("Auto-play audio", "Speak the answer after each practice question", swOpt("autoplay", "Auto-play audio"))}
-      ${canSpeak() ? "" : `<p class="muted pad">No Japanese voice found on this device. To hear audio, add a Japanese voice in your device's text-to-speech settings.</p>`}`)}
+      ${canSpeak() ? "" : `<p class="muted pad">No Japanese voice found on this device. To hear audio, add a Japanese voice in your device's text-to-speech settings${/iPhone|iPad|Macintosh/.test(navigator.userAgent) ? " (iPhone: Settings → Accessibility → Spoken Content → Voices → Japanese)" : ""}.</p>`}
+      ${/iPhone|iPad/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)) ? `<p class="muted pad">iPhone: if you hear nothing, check the volume and turn off the silent switch (older iPhones need it off for web sounds).</p>` : ""}`)}
     ${sgroup("speak", "mic", "Speaking practice", !window.Speech?.available() ? ["Not available in this browser"] : !settings.speaking ? ["Off"]
       : ["On", { trex: "T-rex", fireworks: "Fireworks", flame: "Flame", sparks: settings.dino ? "Prints" : "Sparks" }[settings.cheerAnim], settings.cheerSound === "off" ? "No sound" : window.Cheer?.SOUNDS[settings.cheerSound]?.[0]], `
       ${srow("Speaking practice", window.Speech?.available()
