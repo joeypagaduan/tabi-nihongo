@@ -141,6 +141,7 @@ const ICON_PATHS = {
   star: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/>',
   expand: '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
   back: '<path d="M19 12H5M11 18l-6-6 6-6"/>',
+  sync: '<path d="M20 11a8 8 0 0 0-14.5-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5L20 16M20 20v-4h-4"/>',
   swap: '<path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/>',
   pencil: '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
   chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
@@ -784,13 +785,36 @@ function renderProfileButton() {
   b.classList.toggle("synced", !!p.uid);
 }
 
+function ago(ts) {
+  const s = Math.round((Date.now() - ts) / 1000);
+  return s < 45 ? "just now" : s < 3600 ? `${Math.round(s / 60)} min ago` : s < 86400 ? `${Math.round(s / 3600)} h ago` : new Date(ts).toLocaleDateString();
+}
+function syncStatusHtml() {
+  const s = window.TN?.sync;
+  if (!s?.user) return "";
+  const [cls, text] = {
+    syncing: ["busy", "Syncing…"],
+    pending: ["busy", "Saving your changes…"],
+    synced: ["ok", `Synced ${ago(s.lastSync)}`],
+    offline: ["warn", "Offline. Your changes are saved here and will upload when you're back online."],
+    error: ["bad", "Couldn't sync. Retrying automatically."],
+  }[s.state] || ["busy", "Connecting…"];
+  return `<span class="dot ${cls}"></span>${esc(text)}`;
+}
+// Keep the status line in Settings → Profile current.
+window.addEventListener("tn:syncstatus", () => { const el = document.getElementById("syncStatus"); if (el) el.innerHTML = syncStatusHtml(); });
+setInterval(() => { const el = document.getElementById("syncStatus"); if (el && window.TN?.sync?.state === "synced") el.innerHTML = syncStatusHtml(); }, 30000);
+
 function syncSection() {
   if (!window.FIREBASE_CONFIG) return "";
   const sync = window.TN.sync;
   const p = profile();
   if (!sync) return `<div class="syncbox muted">☁️ Sync is loading, or unavailable while offline.</div>`;
   if (sync.user) return `<div class="syncbox">☁️ <b>${esc(p.name)}</b> is synced as ${esc(sync.user.email || "Google account")}.
-    <button class="linkbtn" data-act="signout">Sign out</button></div>`;
+    <div class="syncstat" id="syncStatus">${syncStatusHtml()}</div>
+    <div class="syncbtns"><button class="secondary small" data-act="syncnow">${icon("sync")} Sync now</button>
+    <button class="linkbtn" data-act="signout">Sign out</button></div>
+    <p class="muted">Changes upload a moment after you make them. Changes from your other devices show up live while the app is open.</p></div>`;
   return `<div class="syncbox">
     <button class="google" data-act="signin">Sign in with Google to sync</button>
     <p class="muted">Keeps ${esc(p.name)}'s progress, settings and open practice sessions the same on all your devices. Optional; everything works without it.</p></div>`;
@@ -827,6 +851,10 @@ async function profileAction(act) {
     catch (err) { alert("Sign-in didn't work: " + (err.code || err.message) + (window.navigator.standalone ? "\n\nOn iPhone, try signing in from Safari instead of the home-screen app." : "")); }
   } else if (act === "signout") {
     if (confirm(`Stop syncing ${p.name}? Progress stays on this device.`)) await window.TN.sync.signOut();
+  } else if (act === "syncnow") {
+    if (!navigator.onLine) { toast("You're offline. Changes will upload when you reconnect."); return; }
+    await window.TN.sync?.syncNow();
+    toast(window.TN.sync?.state === "synced" ? "Synced" : "Couldn't sync. Retrying automatically.");
   } else if (act === "people") openProfiles();
   else if (act === "photo") choosePhoto();
   else if (act === "photo-remove") {
@@ -1225,10 +1253,25 @@ function boot() {
   if ("serviceWorker" in navigator) {
     const hadController = !!navigator.serviceWorker.controller;
     let reloaded = false;
+    // A new version took over: reload to use it (after any practice question in progress).
     navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (hadController && !reloaded) { reloaded = true; location.reload(); } // pick up a new version
+      if (!hadController || reloaded) return;
+      reloaded = true;
+      const go = () => { sessionStorage.setItem("tn:updatedFrom", self.APP_VERSION); location.reload(); };
+      if (location.hash.startsWith("#s/")) window.addEventListener("hashchange", go, { once: true });
+      else go();
     });
-    window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+    // updateViaCache "none": always check the server for a new sw.js and version.js, never a cached copy.
+    window.addEventListener("load", () => navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((reg) => {
+      const check = () => reg.update().catch(() => {});
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") check(); });
+      setInterval(check, 30 * 60 * 1000);
+    }).catch(() => {}));
+    const from = sessionStorage.getItem("tn:updatedFrom");
+    if (from) {
+      sessionStorage.removeItem("tn:updatedFrom");
+      if (from !== self.APP_VERSION) setTimeout(() => toast(`Updated to version ${self.APP_VERSION}`), 700);
+    }
   }
 }
 document.addEventListener("DOMContentLoaded", boot);

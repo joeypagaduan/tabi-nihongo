@@ -1,6 +1,12 @@
-// Optional cloud sync: a profile can sign in with Google, and its progress
-// (quiz stats, saved phrases, trip date) is kept in Firestore at users/{uid}.
-// localStorage stays the source of truth, so the app works fully offline.
+// Optional cloud sync: a profile can sign in with Google, and its progress, settings and cards
+// are kept in Firestore at users/{uid}. localStorage stays the source of truth, so the app works fully offline.
+//
+// When it syncs:
+//  - Upload: 1.5 s after any local change (changes in that window go together), and right away
+//    when the app is backgrounded. A failed upload retries automatically (5 s, 10 s, 20 s… up to 2 min).
+//  - Download: live. While signed in the app listens to the account, so changes made on another
+//    device arrive within a second or two. Also on sign-in, on reopening the app and on reconnecting.
+//  - Status ("Synced just now", "Offline"…) is shown in Settings → Profile, with a Sync now button.
 // Does nothing unless firebase-config.js sets window.FIREBASE_CONFIG.
 
 const SDK = "https://www.gstatic.com/firebasejs/13.5.0";
@@ -15,7 +21,7 @@ async function init() {
     import(`${SDK}/firebase-firestore.js`),
   ]);
   const { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } = authMod;
-  const { getFirestore, doc, getDoc, setDoc } = fsMod;
+  const { getFirestore, doc, getDoc, setDoc, onSnapshot } = fsMod;
 
   // One Firebase app per profile, so each profile keeps its own sign-in on a shared device.
   const pid = TN.activeId;
@@ -26,6 +32,10 @@ async function init() {
 
   const sync = {
     user: null,
+    state: "idle", // idle | syncing | pending | synced | offline | error
+    lastSync: 0,
+    lastError: null,
+    syncNow: () => syncNow(),
     async signIn() {
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: "select_account" });
@@ -103,35 +113,80 @@ async function init() {
   const same = (x, y) => stable(x) === stable(y);
   const ref = () => doc(db, "users", sync.user.uid);
 
+  // ----- status -----
+  const setStatus = (state, extra = {}) => {
+    Object.assign(sync, { state }, extra);
+    window.dispatchEvent(new CustomEvent("tn:syncstatus", { detail: { pid } }));
+  };
+  const synced = () => { retryDelay = 0; clearTimeout(retryTimer); setStatus("synced", { lastSync: Date.now(), lastError: null }); };
+
+  let timer = null, retryTimer = null, retryDelay = 0, unsub = null;
+
+  // A failed sync retries on its own, waiting a little longer each time.
+  function fail(e) {
+    console.warn("Sync failed:", e);
+    setStatus(navigator.onLine ? "error" : "offline", { lastError: String(e?.code || e?.message || e) });
+    if (!navigator.onLine) return; // the "online" event takes over
+    retryDelay = Math.min(retryDelay ? retryDelay * 2 : 5000, 120000);
+    clearTimeout(retryTimer);
+    retryTimer = setTimeout(syncNow, retryDelay);
+  }
+
   async function push() {
-    if (!sync.user || !navigator.onLine) return;
+    if (!sync.user) return;
+    clearTimeout(timer); timer = null;
+    if (!navigator.onLine) { setStatus("offline"); return; }
+    setStatus("syncing");
     const d = readLocal();
     await setDoc(ref(), {
       data: JSON.stringify(Object.fromEntries([...Object.keys(FIELDS), "at"].map((k) => [k, d[k]]))),
       updatedAt: d.updatedAt || Date.now(),
       resetAt: d.resetAt || 0,
     });
+    synced();
   }
 
-  async function pullAndMerge() {
-    if (!sync.user || !navigator.onLine) return;
-    const snap = await getDoc(ref());
+  // Merge a copy from the account into this device. Returns true if the account is missing something.
+  function applyRemote(r) {
     const local = readLocal();
-    if (!snap.exists()) { await push(); return; }
-    const r = snap.data();
     const remote = { ...JSON.parse(r.data || "{}"), updatedAt: r.updatedAt || 0, resetAt: r.resetAt || 0 };
     const merged = merge(local, remote);
     if (!same(merged, local)) { writeLocal(merged); TN.refresh(); }
-    if (!same(merged, remote)) await push();
+    return !same(merged, remote);
   }
 
-  let timer = null;
-  const schedulePush = () => { clearTimeout(timer); timer = setTimeout(() => push().catch(console.warn), 1500); };
+  async function pullAndMerge() {
+    if (!sync.user) return;
+    if (!navigator.onLine) { setStatus("offline"); return; }
+    setStatus("syncing");
+    const snap = await getDoc(ref());
+    if (!snap.exists() || applyRemote(snap.data())) await push();
+    else synced();
+  }
+  const syncNow = () => pullAndMerge().catch(fail);
+
+  // Live updates from other devices while the app is open.
+  function listen() {
+    if (unsub || !sync.user) return;
+    unsub = onSnapshot(ref(), (snap) => {
+      if (snap.metadata.hasPendingWrites || !snap.exists()) return;
+      if (applyRemote(snap.data())) schedulePush();
+      else if (!timer) synced();
+    }, (e) => { unsub = null; fail(e); });
+  }
+  function stopListening() { unsub?.(); unsub = null; }
+
+  const schedulePush = () => {
+    clearTimeout(timer);
+    if (sync.user) setStatus(navigator.onLine ? "pending" : "offline");
+    timer = setTimeout(() => push().catch(fail), 1500);
+  };
   window.addEventListener("tn:changed", (e) => { if (e.detail.pid === pid) schedulePush(); });
-  window.addEventListener("online", () => pullAndMerge().catch(console.warn));
+  window.addEventListener("online", () => { listen(); syncNow(); });
+  window.addEventListener("offline", () => { if (sync.user) setStatus("offline"); });
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") pullAndMerge().catch(console.warn);
-    else if (timer) { clearTimeout(timer); push().catch(console.warn); } // flush before the app is backgrounded
+    if (document.visibilityState === "visible") { listen(); syncNow(); }
+    else if (timer) push().catch(fail); // flush before the app is backgrounded
   });
 
   onAuthStateChanged(auth, async (user) => {
@@ -148,9 +203,13 @@ async function init() {
       if (P.name === "Me" && user.displayName) P.name = user.displayName.split(" ")[0];
       TN.saveProfiles();
       TN.syncChanged();
-      pullAndMerge().catch(console.warn);
+      await syncNow();
+      listen();
     } else {
+      stopListening();
+      clearTimeout(timer); clearTimeout(retryTimer); timer = null;
       sync.user = null;
+      setStatus("idle", { lastSync: 0, lastError: null });
       if (P.uid) { delete P.uid; delete P.email; TN.saveProfiles(); }
       TN.syncChanged();
     }

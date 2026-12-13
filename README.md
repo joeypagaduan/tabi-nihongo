@@ -39,12 +39,15 @@ Then open http://localhost:8000.
 ## Deploying changes
 Push to `main`; GitHub Pages redeploys automatically. See *Versioning & releases* below.
 
+## Sync timing
+When signed in: local changes upload 1.5 s after they happen (and immediately when the app is backgrounded); failed uploads retry with backoff (5 s → 2 min); changes from other devices arrive live via a Firestore listener while the app is open, plus on reopen and reconnect. Status and a Sync now button are in Settings → Profile.
+
 ## Versioning & releases
 The version number and the in-app changelog (Settings → About) live in `version.js`. For every release:
 1. Bump `APP_VERSION`: minor version (1.5.0) for new features, patch version (1.4.1) for fixes.
 2. Add an entry at the top of `CHANGELOG` listing what was added, changed and removed.
 
-The service worker names its cache after `APP_VERSION`, so installed copies update automatically.
+The service worker names its cache after `APP_VERSION`, so installed copies update automatically. New versions are fetched with the HTTP cache bypassed, the app checks for updates whenever it's reopened (and every 30 minutes), and it reloads itself (after any practice question in progress) with an "Updated to version …" message.
 
 ## Cloud sync (Firebase)
 - `firebase-config.js` holds the public web config. Set it to `null` to turn sync off.
