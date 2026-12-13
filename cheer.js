@@ -3,12 +3,32 @@
 // so there are no audio files to download and they work offline.
 (function () {
   // ---------- Sounds ----------
-  let ac = null;
+  // iPhone (Safari and Chrome alike) only lets audio start inside a tap, and plays Web Audio
+  // through the ringer channel, so the silent switch mutes it. So on the first taps we create
+  // and resume the audio context, play a silent blip, prime speech, and ask for the "playback"
+  // audio session (iOS 17+), which plays even with the silent switch on, like a video does.
+  let ac = null, unlocked = false;
   const ctx = () => {
     if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; ac = new A(); }
-    if (ac.state === "suspended") ac.resume();
+    if (ac.state !== "running") ac.resume().catch(() => {});
     return ac;
   };
+  function unlock() {
+    try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback"; } catch {}
+    const a = ctx(); if (!a) return;
+    if (unlocked && a.state === "running") return;
+    try {
+      const s = a.createBufferSource(); s.buffer = a.createBuffer(1, 1, 22050);
+      s.connect(a.destination); s.start(0);
+    } catch {}
+    if (!unlocked && "speechSynthesis" in window && !speechSynthesis.speaking) {
+      const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u);
+    }
+    unlocked = true;
+  }
+  ["pointerdown", "touchend", "click", "keydown"].forEach((ev) => addEventListener(ev, unlock, { capture: true, passive: true }));
+  // Coming back to the app (or a phone call) suspends the context again.
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && ac && ac.state !== "running") ac.resume().catch(() => {}); });
   function tone(a, { f, t = 0, dur = 0.4, type = "sine", vol = 0.25, f2, attack = 0.005 }) {
     const o = a.createOscillator(), g = a.createGain(), at = a.currentTime + t;
     o.type = type; o.frequency.setValueAtTime(f, at);
@@ -198,5 +218,5 @@
   // Called when you say something right.
   function play(el) { animate(el); sound(); navigator.vibrate?.([15, 40, 25]); }
 
-  window.Cheer = { play, sound, animate, SOUNDS, ANIMS };
+  window.Cheer = { play, sound, animate, unlock, SOUNDS, ANIMS };
 })();

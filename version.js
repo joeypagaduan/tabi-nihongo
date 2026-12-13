@@ -2,9 +2,21 @@
 // For every release: bump APP_VERSION and add an entry at the TOP of CHANGELOG
 // (minor version for new features, patch version for fixes).
 // The service worker reads this file too, so a new version also refreshes the offline cache.
-self.APP_VERSION = "1.17.0";
+self.APP_VERSION = "1.17.1";
 
 self.CHANGELOG = [
+  {
+    version: "1.17.1", date: "2026-12-13", title: "Sound on iPhone",
+    added: [
+      "Settings → Audio: tips for iPhone if you hear nothing (Japanese voice, silent switch)",
+    ],
+    changed: [
+      "iPhone and iPad (Safari and Chrome): word readback and celebration sounds now play; audio is unlocked on your first tap",
+      "On iOS 17 and newer, sounds play even with the silent switch on",
+      "The Japanese voice is found even when the phone loads its voices late",
+    ],
+    removed: [],
+  },
   {
     version: "1.17.0", date: "2026-12-13", title: "Buddy QR codes",
     added: [
