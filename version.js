@@ -2,9 +2,27 @@
 // For every release: bump APP_VERSION and add an entry at the TOP of CHANGELOG
 // (minor version for new features, patch version for fixes).
 // The service worker reads this file too, so a new version also refreshes the offline cache.
-self.APP_VERSION = "1.7.0";
+self.APP_VERSION = "1.8.0";
 
 self.CHANGELOG = [
+  {
+    version: "1.8.0", date: "2026-12-12", title: "Show cards, allergy card & spaced review",
+    added: [
+      "Show cards: 33 ready-made phrases in big print to hand to staff (help, restaurant, getting around, hotel, shops & MagicCon, emergency)",
+      "Reply pad on every full-screen card: staff point to an answer (yes, no, we have it, over there…) and you see it in English. There's also a pad they can write or draw on",
+      "Allergy & diet card: pick allergies (shrimp, peanuts, wheat, dairy…) and diets (vegetarian, vegan, no pork, no alcohol…), and get a polite card in Japanese, with a severe-allergy option",
+      "My cards: save a taxi address, hotel name or any text to show in large print",
+      "Spaced review: items you miss come back after 1 day, then 3, 7, 14, 30 and 60 days as you get them right",
+      "“Due today” card on Home and Practice, and a note on when the next review is",
+      "Show cards and Allergy & diet tiles on Home",
+    ],
+    changed: [
+      "The expand button on any phrase now opens the full-screen card with the reply pad",
+      "The “Review mistakes” drill is now “Due for review” and follows the spaced review schedule",
+      "The screen stays on while a card is shown (on supported devices)",
+    ],
+    removed: [],
+  },
   {
     version: "1.7.0", date: "2026-12-12", title: "Colors, gradients & celebrations",
     added: [

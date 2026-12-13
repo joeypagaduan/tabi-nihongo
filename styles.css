@@ -705,3 +705,90 @@ body.no-kana .card .kana { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .hero-stats .met .sic, .hero-stats .flame-ic, .pfoot.good .fbhead .i, .opt.right { animation: none; }
 }
+
+/* ---------- Show cards ---------- */
+.showlist { display: flex; flex-direction: column; gap: 8px; }
+.showrow {
+  display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 14px 16px; color: var(--ink);
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); font: inherit;
+}
+.showrow > span, .showrow .mbody span { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.showrow b { font-size: 1.08rem; line-height: 1.4; }
+.showrow small { color: var(--muted); font-size: .85rem; overflow: hidden; text-overflow: ellipsis; }
+.showrow > .i { color: var(--accent); flex: none; }
+.showrow.mine { padding: 6px 6px 6px 0; gap: 2px; }
+.showrow .mbody { flex: 1; display: flex; border: 0; background: none; text-align: left; padding: 8px 8px 8px 16px; color: inherit; font: inherit; min-width: 0; }
+.showrow .mbody small { white-space: nowrap; }
+#showBody > .primary { margin-top: 16px; }
+.spanel.pad { padding: 14px; }
+.spanel.pad .srow { padding: 14px 0 0; margin-top: 12px; border-top: 1px solid var(--line); }
+.dchips { display: flex; flex-wrap: wrap; gap: 8px; }
+.dchip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 999px; font: inherit; font-size: .88rem; font-weight: 600;
+  background: var(--bg); color: var(--ink); border: 1px solid var(--line); transition: background .15s, border-color .15s;
+}
+.dchip.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.dchip .i { width: 16px; height: 16px; }
+.dietcard { background: var(--card); border: 2px solid var(--accent); border-radius: var(--r); padding: 18px; margin-bottom: 14px; box-shadow: var(--shadow); }
+.dietcard .jp { font-size: 1.12rem; line-height: 1.75; }
+.dietcard details { margin-top: 12px; color: var(--muted); font-size: .88rem; }
+.dietcard summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+.dietcard details p { margin: 8px 0 0; line-height: 1.6; }
+.flight textarea { font: inherit; font-size: 1rem; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); width: 100%; resize: vertical; }
+
+/* Full-screen card: always high-contrast black on white so staff can read it in any light */
+body.showing { overflow: hidden; }
+.showcard {
+  position: fixed; inset: 0; z-index: 60; background: #fff; color: #111; display: flex; flex-direction: column;
+  padding: calc(12px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); animation: enter .2s var(--ease);
+}
+.sc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sc-btn { width: 48px; height: 48px; border-radius: 50%; border: 0; background: #f1f1f3; color: #111; display: grid; place-items: center; flex: none; }
+.sc-tag { font-family: var(--jp); font-weight: 700; text-align: center; font-size: .95rem; display: flex; flex-direction: column; line-height: 1.2; }
+.sc-tag small { font-family: var(--font, inherit); font-weight: 500; color: #777; font-size: .75rem; }
+.sc-main { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 16px 4px; overflow: auto; }
+.sc-head { font-size: clamp(1.3rem, 6vw, 2rem); font-weight: 700; margin-bottom: 14px; color: #c8102e; }
+.sc-ja { font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.sc-ja.xl { font-size: clamp(3rem, 16vw, 6.5rem); }
+.sc-ja.lg { font-size: clamp(2.2rem, 10vw, 4.4rem); }
+.sc-ja.md { font-size: clamp(1.7rem, 7.5vw, 3.2rem); }
+.sc-ja.sm { font-size: clamp(1.35rem, 6vw, 2.4rem); }
+.sc-ja.long { font-size: clamp(1.15rem, 5vw, 1.9rem); text-align: left; line-height: 1.6; }
+.sc-ja.plain { white-space: pre-wrap; }
+.sc-ro { margin-top: 14px; color: #c8102e; font-size: 1.05rem; }
+.sc-en { margin-top: 10px; color: #666; font-size: 1rem; max-width: 34em; }
+.sc-ja.long ~ .sc-en { font-size: .82rem; text-align: left; line-height: 1.5; }
+.sc-bottom { display: flex; gap: 10px; }
+.sc-reply {
+  display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; padding: 14px; border-radius: 16px; border: 0;
+  background: #18181b; color: #fff; font: inherit; text-align: left;
+}
+.sc-reply span { display: flex; flex-direction: column; }
+.sc-reply b { font-size: 1.15rem; }
+.sc-reply small { opacity: .75; font-size: .8rem; }
+.sc-ask { text-align: center; margin: 16px 0 8px; display: flex; flex-direction: column; gap: 4px; }
+.sc-ask b { font-size: 1.25rem; }
+.sc-ask small { color: #777; }
+.sc-said {
+  min-height: 64px; border-radius: 16px; background: #f4f4f5; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  margin-bottom: 12px; padding: 8px; text-align: center;
+}
+.sc-said .jp { font-size: .95rem; color: #555; }
+.sc-said b { font-size: 1.4rem; color: #c8102e; }
+.sc-said small { color: #888; }
+.replies { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex: 1; overflow: auto; align-content: start; margin-bottom: 12px; }
+.reply {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 6px; border-radius: 14px; border: 2px solid #e4e4e7;
+  background: #fff; color: #111; font: inherit;
+}
+.reply b { font-size: 1.25rem; }
+.reply small { color: #777; font-size: .78rem; }
+.reply.on { border-color: #c8102e; background: #fff1f2; }
+.drawpad { flex: 1; width: 100%; margin: 12px 0; border-radius: 16px; border: 2px dashed #d4d4d8; background: #fff; touch-action: none; }
+
+/* Due-today review card */
+.upnext.due { border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+.caughtup { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .88rem; margin: 18px 2px 0; }
+.caughtup .i { color: #16a34a; width: 18px; height: 18px; }
+.secondary.danger { color: #dc2626; }
+#showBody .primary + .fine { margin-top: 12px; }

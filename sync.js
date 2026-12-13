@@ -40,7 +40,7 @@ async function init() {
 
   // ----- local <-> remote -----
   // A profile's synced state. `at` holds when each field last changed.
-  const FIELDS = { favs: [], stats: {}, tripDate: null, sessions: {}, progress: {}, activity: {}, settings: {}, photo: null, flight: null };
+  const FIELDS = { favs: [], stats: {}, tripDate: null, sessions: {}, progress: {}, activity: {}, settings: {}, photo: null, flight: null, diet: null, cards: [] };
   const readLocal = () => {
     const d = { at: {}, updatedAt: TN.pstore.get("updatedAt", 0), resetAt: TN.pstore.get("resetAt", 0) };
     for (const k in FIELDS) { d[k] = TN.pstore.get(k, FIELDS[k]); d.at[k] = TN.pstore.get("at:" + k, 0); }
@@ -70,7 +70,13 @@ async function init() {
       return out;
     };
     const out = {
-      stats: union("stats", (x, y) => ({ c: Math.max(x.c, y.c), w: Math.max(x.w, y.w) })),
+      stats: union("stats", (x, y) => {
+        // Counts only grow; the review schedule comes from whichever device updated it last.
+        const o = { c: Math.max(x.c, y.c), w: Math.max(x.w, y.w) };
+        const s = (y.t || 0) > (x.t || 0) ? y : x;
+        if (s.due) Object.assign(o, { b: s.b, due: s.due, t: s.t });
+        return o;
+      }),
       progress: union("progress", (x, y) => ({
         best: Math.max(x.best || 0, y.best || 0), plays: Math.max(x.plays || 0, y.plays || 0),
         passed: !!(x.passed || y.passed), lastAt: Math.max(x.lastAt || 0, y.lastAt || 0),
@@ -82,7 +88,7 @@ async function init() {
       resetAt,
     };
     for (const k of GROW) out.at[k] = Math.max(at(a, k), at(b, k));
-    for (const k of ["favs", "tripDate", "settings", "photo", "flight"]) {
+    for (const k of ["favs", "tripDate", "settings", "photo", "flight", "diet", "cards"]) {
       const src = at(b, k) > at(a, k) ? b : a;
       out[k] = src[k] ?? FIELDS[k];
       out.at[k] = at(src, k);

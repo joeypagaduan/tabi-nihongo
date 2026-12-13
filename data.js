@@ -566,3 +566,85 @@ GUIDES["Reactions"] = {
   <li>Words like <b>やばい</b> depend on tone and context. Watch how others use them.</li>
 </ul>`,
 };
+
+// ---------- Show cards: hand your phone to staff ----------
+// [japanese, romaji, english]
+const SHOW_CARDS = {
+  "Help me": [
+    ["日本語があまり話せません。", "Nihongo ga amari hanasemasen.", "I don't speak much Japanese."],
+    ["ゆっくり話してください。", "Yukkuri hanashite kudasai.", "Please speak slowly."],
+    ["ここに書いてください。", "Koko ni kaite kudasai.", "Please write it here."],
+    ["英語を話せる人はいますか？", "Eigo o hanaseru hito wa imasu ka?", "Is there anyone who speaks English?"],
+    ["道に迷いました。助けてください。", "Michi ni mayoimashita. Tasukete kudasai.", "I'm lost. Please help me."],
+    ["トイレはどこですか？", "Toire wa doko desu ka?", "Where is the restroom?"],
+  ],
+  "Restaurant": [
+    ["英語のメニューはありますか？", "Eigo no menyū wa arimasu ka?", "Do you have an English menu?"],
+    ["おすすめは何ですか？", "Osusume wa nan desu ka?", "What do you recommend?"],
+    ["これをください。", "Kore o kudasai.", "This one, please."],
+    ["お水をください。", "Omizu o kudasai.", "Water, please."],
+    ["お会計をお願いします。", "Okaikei o onegai shimasu.", "The check, please."],
+    ["カードで払えますか？", "Kādo de haraemasu ka?", "Can I pay by card?"],
+  ],
+  "Getting around": [
+    ["ここに行きたいです。", "Koko ni ikitai desu.", "I want to go here."],
+    ["地図で教えてください。", "Chizu de oshiete kudasai.", "Please show me on the map."],
+    ["この電車は海浜幕張駅に行きますか？", "Kono densha wa Kaihin-Makuhari-eki ni ikimasu ka?", "Does this train go to Kaihin-Makuhari Station? (MagicCon)"],
+    ["幕張メッセまでお願いします。", "Makuhari Messe made onegai shimasu.", "To Makuhari Messe, please. (taxi)"],
+    ["一番近い駅はどこですか？", "Ichiban chikai eki wa doko desu ka?", "Where is the nearest station?"],
+    ["切符の買い方を教えてください。", "Kippu no kaikata o oshiete kudasai.", "Please show me how to buy a ticket."],
+  ],
+  "Hotel": [
+    ["チェックインをお願いします。予約しています。", "Chekkuin o onegai shimasu. Yoyaku shite imasu.", "Check-in, please. I have a reservation."],
+    ["荷物を預かってもらえますか？", "Nimotsu o azukatte moraemasu ka?", "Could you hold my luggage?"],
+    ["Wi-Fiのパスワードを教えてください。", "Wai-fai no pasuwādo o oshiete kudasai.", "What's the Wi-Fi password?"],
+    ["タクシーを呼んでもらえますか？", "Takushī o yonde moraemasu ka?", "Could you call a taxi for me?"],
+  ],
+  "Shops & MagicCon": [
+    ["このカードを探しています。", "Kono kādo o sagashite imasu.", "I'm looking for this card."],
+    ["このカードはいくらですか？", "Kono kādo wa ikura desu ka?", "How much is this card?"],
+    ["トレードしませんか？", "Torēdo shimasen ka?", "Would you like to trade?"],
+    ["見てもいいですか？", "Mite mo ii desu ka?", "May I look?"],
+    ["写真を撮ってもいいですか？", "Shashin o totte mo ii desu ka?", "May I take a photo?"],
+    ["免税できますか？", "Menzei dekimasu ka?", "Can I buy this tax-free?"],
+  ],
+  "Emergency": [
+    ["救急車を呼んでください。", "Kyūkyūsha o yonde kudasai.", "Please call an ambulance."],
+    ["病院に連れて行ってください。", "Byōin ni tsurete itte kudasai.", "Please take me to a hospital."],
+    ["警察を呼んでください。", "Keisatsu o yonde kudasai.", "Please call the police."],
+    ["財布をなくしました。", "Saifu o nakushimashita.", "I lost my wallet."],
+    ["スマホをなくしました。", "Sumaho o nakushimashita.", "I lost my phone."],
+  ],
+};
+
+// Answers staff can point to: [japanese, english]
+const SHOW_REPLIES = [
+  ["はい", "Yes"], ["いいえ", "No"],
+  ["あります", "We have it"], ["ありません", "We don't have it"],
+  ["大丈夫です", "That's fine / OK"], ["できません", "Not possible"],
+  ["少々お待ちください", "One moment, please"], ["わかりません", "I don't know"],
+  ["あちらです", "It's over there"], ["まっすぐ行ってください", "Go straight"],
+  ["右です", "To the right"], ["左です", "To the left"],
+];
+
+// ---------- Allergy & diet card ----------
+// Allergens: [id, japanese for the card, english]
+const ALLERGENS = [
+  ["shrimp", "えび（海老）", "Shrimp"], ["crab", "かに（蟹）", "Crab"],
+  ["shellfish", "貝類（あさり・かき・ほたて など）", "Shellfish (clams, oysters, scallops)"],
+  ["fish", "魚（だしを含む）", "Fish (including fish stock / dashi)"],
+  ["squid", "いか・たこ", "Squid & octopus"],
+  ["peanut", "落花生（ピーナッツ）", "Peanuts"], ["treenut", "ナッツ類（くるみ・アーモンド など）", "Tree nuts (walnuts, almonds…)"],
+  ["sesame", "ごま（胡麻）", "Sesame"], ["wheat", "小麦（しょうゆを含む）", "Wheat / gluten (including soy sauce)"],
+  ["soba", "そば（蕎麦）", "Buckwheat (soba)"], ["egg", "卵", "Egg"],
+  ["dairy", "乳製品（牛乳・チーズ・バター）", "Dairy (milk, cheese, butter)"], ["soy", "大豆", "Soy"],
+];
+// Diets: [id, sentence for the card, english label, english meaning]
+const DIETS = [
+  ["vegetarian", "ベジタリアンです。肉と魚は食べません。魚のだしも食べられません。", "Vegetarian", "I'm vegetarian. I don't eat meat or fish, including fish stock (dashi)."],
+  ["vegan", "ヴィーガンです。肉、魚、卵、乳製品、はちみつは食べません。", "Vegan", "I'm vegan. I don't eat meat, fish, eggs, dairy or honey."],
+  ["pork", "豚肉は食べられません。ラードや豚骨スープも食べられません。", "No pork", "I can't eat pork, including lard and pork-bone broth."],
+  ["beef", "牛肉は食べられません。", "No beef", "I can't eat beef."],
+  ["alcohol", "アルコールは飲めません。料理酒やみりんも避けたいです。", "No alcohol", "I don't drink alcohol, and I'd like to avoid cooking sake and mirin too."],
+  ["raw", "生ものは食べられません。", "No raw food", "I can't eat raw food (like sashimi or raw egg)."],
+];

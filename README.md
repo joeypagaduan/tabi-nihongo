@@ -16,6 +16,8 @@ A small, offline-friendly web app for learning enough Japanese for a trip: readi
 - **Title screen** with the app name, “Travel Japanese”, developer credit and version.
 - **Settings** (gear, top right): Display (theme, accent color incl. custom picker, gradient themes, text size, romaji, kana readings, daily goal, trip countdown, speech speed, auto-play), Profile, About (version history) and Share (share link, copy link, QR code).
 - **Slang:** 42 friendly, casual expressions (reactions, chatting, feelings, gamer & con slang) with Practice decks.
+- **Show cards:** big-print phrases for staff with a reply pad and writing pad; allergy & diet card builder; your own cards (taxi address, hotel).
+- **Spaced review:** missed items return after 1, 3, 7, 14, 30, 60 days; "Due today" on Home.
 - **Flight countdown:** set departure date, time and time zone; Home shows days left or a live timer (days + h:m:s, or total h:m:s).
 - **Profile photos:** add, crop and sync a photo per person (Settings → Profile).
 - **Profiles:** tap the avatar (top right) to switch people or change settings. Each person has their own progress, sessions, saved items and trip date.
