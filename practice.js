@@ -126,7 +126,7 @@
   // Returns true if the session in the current lesson (#s/<id>) changed.
   function reload() {
     const fresh = pstore.get("sessions", {});
-    const curId = location.hash.startsWith("#s/") ? decodeURIComponent(location.hash.slice(3)) : null;
+    const curId = location.hash.startsWith("#s/") ? safeDecode(location.hash.slice(3)) : null;
     const before = curId && S[curId] ? JSON.stringify(S[curId]) : null;
     for (const id of Object.keys(S)) if (!fresh[id]) delete S[id];
     for (const [id, v] of Object.entries(fresh)) {
