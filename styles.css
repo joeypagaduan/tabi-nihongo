@@ -979,3 +979,20 @@ a.ptile { border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
 /* ---------- Speaking celebrations ---------- */
 #cheerfx { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 120; pointer-events: none; }
 .chips.wrap { flex-wrap: wrap; overflow: visible; margin: 8px 0 0; padding: 0; }
+
+/* ---------- Collapsible settings groups ---------- */
+.setintro { margin: 14px 2px 4px; font-size: .88rem; }
+.sgroup { margin-top: 10px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); overflow: hidden; }
+.sgroup > summary { list-style: none; display: flex; align-items: center; gap: 12px; padding: 14px 16px; cursor: pointer; }
+.sgroup > summary::-webkit-details-marker { display: none; }
+.sgroup > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--r); }
+.sg-ic { width: 38px; height: 38px; border-radius: 11px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; flex: none; }
+.sg-ic .i { width: 20px; height: 20px; }
+.sg-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sg-text b { font-size: 1rem; }
+.sg-text small { color: var(--muted); font-size: .8rem; line-height: 1.35; }
+.sg-chev { color: var(--muted); transition: transform .2s var(--ease); display: grid; }
+.sgroup[open] .sg-chev { transform: rotate(90deg); }
+.sgroup[open] > summary { border-bottom: 1px solid var(--line); }
+.sgroup > .spanel { border: 0; border-radius: 0; box-shadow: none; }
+.sgroup + .linkbtn { margin-top: 18px; }
