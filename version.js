@@ -2,9 +2,22 @@
 // For every release: bump APP_VERSION and add an entry at the TOP of CHANGELOG
 // (minor version for new features, patch version for fixes).
 // The service worker reads this file too, so a new version also refreshes the offline cache.
-self.APP_VERSION = "1.8.0";
+self.APP_VERSION = "1.9.0";
 
 self.CHANGELOG = [
+  {
+    version: "1.9.0", date: "2026-12-12", title: "Getting to MagicCon, money & numbers",
+    added: [
+      "Getting there (Learn → MagicCon): step-by-step from Tokyo Station to Makuhari Messe, which trains to take and which to skip, plus 16 words and phrases from the station and train",
+      "“Getting to MagicCon” practice deck under Situations",
+      "Money page: yen converter for USD, CAD, EUR, GBP and AUD (updates the rate when online, works offline), quick price guide, tax calculator, coins & notes, and money tips",
+      "Price tag words (税込, 税抜, 万, 割引, 現金のみ…) in Learn → Signs and on the Money page",
+      "Numbers drills: prices in yen, people (〜人), things (〜つ), times (〜時, 〜分), cards & tickets (〜枚) and train platforms (〜番線), plus a Numbers mix",
+      "Money and Numbers tiles on Home",
+    ],
+    changed: [],
+    removed: [],
+  },
   {
     version: "1.8.0", date: "2026-12-12", title: "Show cards, allergy card & spaced review",
     added: [

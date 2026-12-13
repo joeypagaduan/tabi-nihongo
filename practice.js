@@ -55,6 +55,7 @@
     { id: "sit-emergency", icon: "🆘", title: "Emergencies", items: join(cat(ALL_PHRASES, "Emergency"), cat(ALL_SIGNS, "Warnings")) },
     { id: "sit-friends", icon: "😎", title: "Chatting with friends", items: cat(ALL_SLANG, "Reactions", "Chatting with friends", "Feelings") },
     { id: "sit-gamer", icon: "🎮", title: "Gamer & con slang", items: cat(ALL_SLANG, "Gamer & con slang") },
+    { id: "sit-makuhari", icon: "🚃", title: "Getting to MagicCon", items: cat(ALL_MTG, "Getting there") },
     { id: "sit-con", icon: "🎟️", title: "MagicCon: at the con", items: cat(ALL_MTG, "MagicCon Tokyo") },
     { id: "sit-table", icon: "🃏", title: "MagicCon: at the table", items: cat(ALL_MTG, "At the table") },
     { id: "sit-cards", icon: "✨", title: "Magic card terms", items: cat(ALL_MTG, "Card terms") },
@@ -101,6 +102,11 @@
     { id: "d-signs", icon: "出", title: "Signs & menus", sub: "Every sign in the app", items: () => ALL_SIGNS },
     { id: "d-listen", icon: "🔊", title: "Listening", sub: "Hear it, pick the meaning", items: () => [...ALL_WORDS, ...ALL_SLANG, ...ALL_PHRASES.filter((p) => p.cat !== "Numbers")], type: "listen" },
     { id: "d-review", icon: "↺", title: "Due for review", items: reviewItems },
+    { id: "d-numbers", icon: "数", title: "Numbers mix", sub: "Prices, people, times, cards", items: () => NUMBERS.all },
+    { id: "d-num-prices", icon: "円", title: "Prices", sub: "Hear and read yen", items: () => NUMBERS.prices },
+    { id: "d-num-people", icon: "人", title: "People & things", sub: "ひとり, ふたり, ひとつ…", items: () => [...NUMBERS.people, ...NUMBERS.things] },
+    { id: "d-num-times", icon: "時", title: "Times", sub: "Hours and minutes", items: () => NUMBERS.times },
+    { id: "d-num-cards", icon: "枚", title: "Cards & platforms", sub: "〜枚 and 〜番線", items: () => NUMBERS.cards },
   ];
 
   const DECKS = {};

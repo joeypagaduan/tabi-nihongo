@@ -141,6 +141,7 @@ const ICON_PATHS = {
   star: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/>',
   expand: '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
   back: '<path d="M19 12H5M11 18l-6-6 6-6"/>',
+  swap: '<path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/>',
   pencil: '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
   chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
   showcard: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7 10h10M7 14h6"/>',
@@ -565,6 +566,8 @@ const TILES = [
   ["#learn/signs", "出", "Signs & menus", "Read what you see"],
   ["#learn/words", "語", "Common words", `${ALL_WORDS.length} everyday words`],
   ["#learn/mtg", "🃏", "MagicCon", "Tokyo · May 14–16"],
+  ["#money", "¥", "Money", "Convert & read prices"],
+  ["#practice/d-numbers", "数", "Numbers", "Prices, people, times"],
   ["#learn/slang", "😎", "Slang", "Talk like a friend"],
   ["#settings/share", "share", "Share the app", "Link or QR code"],
 ];
@@ -1173,7 +1176,7 @@ function route() {
   const tab = TABS.includes(a) ? a : a === "s" ? "practice" : "home";
   if (a !== "s" && !(a === "practice" && b)) window.lastPage = location.hash || "#home"; // where "exit" returns to
   document.body.classList.toggle("focus", a === "s");
-  document.querySelectorAll(".tabbar a").forEach((x) => x.classList.toggle("active", a !== "settings" && a !== "show" && x.dataset.tab === tab));
+  document.querySelectorAll(".tabbar a").forEach((x) => x.classList.toggle("active", !["settings", "show", "money"].includes(a) && x.dataset.tab === tab));
   $("#settingsBtn").classList.toggle("on", a === "settings");
   view.classList.remove("enter"); void view.offsetWidth; view.classList.add("enter");
   requestAnimationFrame(() => view.querySelector(".seg-scroll .segtab.on")?.scrollIntoView({ inline: "center", block: "nearest" }));
@@ -1183,6 +1186,7 @@ function route() {
   else if (a === "saved") renderSaved();
   else if (a === "settings") renderSettings(b);
   else if (a === "show") window.renderShow(b);
+  else if (a === "money") window.renderMoney();
   else renderHome();
 }
 

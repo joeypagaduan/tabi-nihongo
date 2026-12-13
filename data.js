@@ -648,3 +648,60 @@ const DIETS = [
   ["alcohol", "アルコールは飲めません。料理酒やみりんも避けたいです。", "No alcohol", "I don't drink alcohol, and I'd like to avoid cooking sake and mirin too."],
   ["raw", "生ものは食べられません。", "No raw food", "I can't eat raw food (like sashimi or raw egg)."],
 ];
+
+// ---------- Getting to MagicCon (Tokyo Station → Kaihin-Makuhari → Makuhari Messe) ----------
+// Inserted right after "MagicCon Tokyo" so it shows second in Learn → MagicCon.
+(() => {
+  const rest = Object.entries(MTG).filter(([k]) => k !== "MagicCon Tokyo");
+  rest.forEach(([k]) => delete MTG[k]);
+  MTG["Getting there"] = [
+    ["東京駅", "tōkyō eki", "Tokyo Station"],
+    ["京葉線のりば", "keiyō-sen noriba", "Keiyō Line platforms", "At Tokyo Station, follow the red 京葉線 signs. It's a long underground walk."],
+    ["蘇我行き", "soga yuki", "Bound for Soga", "Trains bound for 蘇我 (Soga) or 海浜幕張 (Kaihin-Makuhari) are the ones you want."],
+    ["府中本町行き", "fuchū-honmachi yuki", "Bound for Fuchū-honmachi", "Don't take these from Tokyo. They turn off at Nishi-Funabashi and miss Makuhari."],
+    ["快速", "kaisoku", "Rapid (skips some stations)", "Rapid trains on the Keiyō Line stop at Kaihin-Makuhari."],
+    ["各駅停車", "kakueki teisha", "Local (stops at every station)", "Often shortened to 各停 (kakutei)."],
+    ["次は", "tsugi wa", "Next stop is…", "Shown on the screen above the doors."],
+    ["舞浜", "maihama", "Maihama (Tokyo Disney)", "You pass it on the way. If you see Disney, you're on the right line."],
+    ["海浜幕張駅", "kaihin-makuhari eki", "Kaihin-Makuhari Station", "Get off here. About 30–40 minutes from Tokyo Station."],
+    ["改札", "kaisatsu", "Ticket gates", "Tap your Suica or PASMO card on the way in and out."],
+    ["南口", "minami-guchi", "South Exit", "Follow the 幕張メッセ signs from the gates. The venue is about a 5-minute walk."],
+    ["乗り換え", "norikae", "Transfer (change trains)"],
+    ["この電車は海浜幕張に止まりますか？", "kono densha wa kaihin-makuhari ni tomarimasu ka?", "Does this train stop at Kaihin-Makuhari?"],
+    ["京葉線はどこですか？", "keiyō-sen wa doko desu ka?", "Where is the Keiyō Line?"],
+    ["すみません、降ります", "sumimasen, orimasu", "Excuse me, I'm getting off", "Say it on a crowded train to get to the door."],
+    ["終電は何時ですか？", "shūden wa nanji desu ka?", "What time is the last train?", "Check this if you play late in the evening."],
+  ];
+  rest.forEach(([k, v]) => { MTG[k] = v; });
+})();
+
+GUIDES["Getting there"] = {
+  title: "Getting to MagicCon, step by step",
+  open: true,
+  html: `
+<ol class="steps">
+  <li><b>Get a Suica or PASMO card</b> (or add Suica to your phone's wallet). Tap it at the 改札 (ticket gates).</li>
+  <li><b>At 東京駅 Tokyo Station</b>, follow the red <b>京葉線 Keiyō Line</b> signs. The platforms are deep underground near the Yūrakuchō side. Allow <b>10–15 minutes</b> to walk there.</li>
+  <li><b>Board a train bound for 蘇我 Soga or 海浜幕張 Kaihin-Makuhari.</b> Local (各駅停車) and Rapid (快速) trains both stop there. Check that the screen lists 海浜幕張. <b>Skip trains bound for 府中本町 or 西船橋</b>: they leave the line before Makuhari.</li>
+  <li><b>Ride about 30–40 minutes.</b> You'll pass 舞浜 Maihama (Tokyo Disney) on the way.</li>
+  <li><b>Get off at 海浜幕張 Kaihin-Makuhari</b> and follow the <b>幕張メッセ</b> signs (usually out the 南口 South Exit). The venue is about a <b>5-minute walk</b>.</li>
+</ol>
+<p><b>Going back late?</b> Ask 終電は何時ですか？ (What time is the last train?), or check a transit app. Trains get very crowded right after the con closes, so waiting 20 minutes can make the ride much easier.</p>
+<p class="src">Times are approximate. Check a transit app (Google Maps, Japan Transit Planner) on the day.</p>`,
+};
+
+// ---------- Money & prices (shown on the Money page and in Learn → Signs) ----------
+SIGNS["Prices & money"] = [
+  ["円", "en", "Yen", "Written after the number: 500円 = ¥500."],
+  ["税込", "zeikomi", "Tax included", "The price you pay."],
+  ["税抜", "zeinuki", "Before tax", "Add 10% (8% for takeout food and drinks). Also written 税別 (zeibetsu)."],
+  ["万", "man", "10,000", "1万円 = ¥10,000, 3万円 = ¥30,000. Japanese counts big numbers in 10,000s."],
+  ["千", "sen", "1,000", "5千円 = ¥5,000."],
+  ["半額", "hangaku", "Half price", "Common on supermarket food late in the evening."],
+  ["割引", "waribiki", "Discount", "2割引 = 20% off (each 割 is 10%). 30%OFF is also common."],
+  ["現金のみ", "genkin nomi", "Cash only"],
+  ["カード可", "kādo ka", "Cards accepted"],
+  ["免税", "menzei", "Tax-free", "For tourists at participating shops. Bring your passport."],
+  ["お釣り", "otsuri", "Change (money back)"],
+  ["レシート", "reshīto", "Receipt"],
+];
